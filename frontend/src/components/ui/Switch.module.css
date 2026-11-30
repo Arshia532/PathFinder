@@ -41,3 +41,13 @@
 .switch:checked::after {
   left: 19px;
 }
+
+.row:has(.switch:disabled) {
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

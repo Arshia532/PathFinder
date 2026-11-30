@@ -13,9 +13,10 @@ type GridPanelProps = {
     stale: boolean
     pathOrder: Map<string, number> | null
     animatePath: boolean
+    bidirectional: boolean
 }
 
-export function GridPanel ({ map, onPaintStart, onPaintMove, marks, stale, pathOrder, animatePath }: GridPanelProps) {
+export function GridPanel ({ map, onPaintStart, onPaintMove, marks, stale, pathOrder, animatePath, bidirectional }: GridPanelProps) {
     const sizeVars = {'--cols': map.width} as CSSProperties;
 
     return (
@@ -30,7 +31,7 @@ export function GridPanel ({ map, onPaintStart, onPaintMove, marks, stale, pathO
                 onPaintMove={onPaintMove}
             />
             <div className={styles.footer}>
-                <Legend />
+                <Legend bidirectional={bidirectional} />
                 <p className={styles.hint}>Click or drag on the grid to use the selected tool</p>
             </div>
         </section>

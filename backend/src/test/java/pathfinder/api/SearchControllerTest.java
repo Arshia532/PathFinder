@@ -88,12 +88,22 @@ class SearchControllerTest {
     }
 
     @Test
-    void bidirectionalSearchIsRejectedUntilImplemented() {
-        String json = """
-                {"width": 10, "height": 10, "start": %s, "end": %s,
-                    "walls": [], "algorithm": "astar", "bidirectional": true}
-                """.formatted(cell(0, 0), cell(9, 9));
-        assertBadRequest(json, "Bi-directional search is not available yet.");
+    void bidirectionalSearchFindsTheShortestPathFromBothEnds() {
+        String walls = cell(3, 5) + "," + cell(4, 5) + "," + cell(5, 5);
+        MvcTestResult result = search(body(10, cell(4, 1), cell(4, 8), walls, "astar", true));
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.found").isEqualTo(true);
+        assertThat(result).bodyJson().extractingPath("$.stats.pathLength").isEqualTo(11);
+        assertThat(result).bodyJson().extractingPath("$.stats.pathCost").isEqualTo(11);
+        assertThat(result).bodyJson().extractingPath("$.steps[0].side").isEqualTo("forward");
+        assertThat(result).bodyJson().extractingPath("$.steps[1].side").isEqualTo("backward");
+    }
+
+    @Test
+    void bidirectionalDepthFirstSearchIsRejected() {
+        assertBadRequest(body(10, cell(0, 0), cell(9, 9), "", "dfs", true),
+                SearchService.BIDIRECTIONAL_DFS_MESSAGE);
     }
 
     @Test
@@ -127,10 +137,15 @@ class SearchControllerTest {
     }
 
     private static String body(int size, String start, String end, String walls, String algorithm) {
+        return body(size, start, end, walls, algorithm, false);
+    }
+
+    private static String body(int size, String start, String end, String walls, String algorithm,
+            boolean bidirectional) {
         return """
                 {"width": %d, "height": %d, "start": %s, "end": %s,
-                    "walls": [%s], "algorithm": "%s", "bidirectional": false}
-                """.formatted(size, size, start, end, walls, algorithm);
+                    "walls": [%s], "algorithm": "%s", "bidirectional": %b}
+                """.formatted(size, size, start, end, walls, algorithm, bidirectional);
     }
 
     private static String cell(int row, int column) {

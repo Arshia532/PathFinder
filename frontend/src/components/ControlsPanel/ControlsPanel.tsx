@@ -14,6 +14,7 @@ import { useState } from 'react';
 type ControlsPanelProps = {
     algorithm: AlgorithmId
     bidirectional: boolean
+    bidirectionalAvailable: boolean
     onAlgorithmChange: (algorithm: AlgorithmId) => void
     onBidirectionalChange: (bidirectional: boolean) => void
     tool: Tool
@@ -31,7 +32,7 @@ type ControlsPanelProps = {
     onGenerateFromSeed: () => void
 }
 
-export function ControlsPanel ({ algorithm, bidirectional, onAlgorithmChange, onBidirectionalChange, tool, onToolChange, onResetMap,
+export function ControlsPanel ({ algorithm, bidirectional, bidirectionalAvailable, onAlgorithmChange, onBidirectionalChange, tool, onToolChange, onResetMap,
             step, result, playback, width, height, onResize, seed, onSeedChange, onGenerateRandom, onGenerateFromSeed  }: ControlsPanelProps) {
     const [activeTab, setActiveTab] = useState('map');
 
@@ -59,6 +60,7 @@ export function ControlsPanel ({ algorithm, bidirectional, onAlgorithmChange, on
             <AlgorithmSection 
                 algorithm = {algorithm}
                 bidirectional = {bidirectional}
+                bidirectionalAvailable = {bidirectionalAvailable}
                 onAlgorithmChange = {onAlgorithmChange}
                 onBidirectionalChange = {onBidirectionalChange}
             />

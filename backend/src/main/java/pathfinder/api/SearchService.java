@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import pathfinder.grid.Grid;
 import pathfinder.grid.Position;
 import pathfinder.search.AStarSearch;
+import pathfinder.search.BidirectionalSearch;
 import pathfinder.search.BreadthFirstSearch;
 import pathfinder.search.DepthFirstSearch;
 import pathfinder.search.DijkstraSearch;
@@ -18,14 +19,17 @@ import pathfinder.search.SearchResult;
  */
 @Service
 final class SearchService {
+    /** The message sent when bi-directional search is asked for depth-first search. */
+    static final String BIDIRECTIONAL_DFS_MESSAGE =
+            "Bi-directional search is not available for depth-first search.";
 
     /**
      * Runs one search.
      *
      * @param request the map and search settings
      * @return the recorded steps, path, and stats
-     * @throws InvalidRequestException if the request is invalid or bidirectional
-     *                                 search is not available yet
+     * @throws InvalidRequestException if the request is invalid or asks for
+     *                                 bi-directional depth-first search
      */
     SearchResponse search(SearchRequest request) {
         if (request.algorithm() == null) {
@@ -33,14 +37,21 @@ final class SearchService {
         }
         GridMap map = MapRules.check(new GridMap(
                 request.width(), request.height(), request.start(), request.end(), request.walls()));
-        if (request.bidirectional()) {
-            throw new InvalidRequestException("Bi-directional search is not available yet.");
+        SearchAlgorithm algorithm = algorithmFor(request.algorithm());
+        if (request.bidirectional() && !BidirectionalSearch.supports(algorithm)) {
+            throw new InvalidRequestException(BIDIRECTIONAL_DFS_MESSAGE);
         }
 
         Grid grid = toGrid(map);
-        StepRecorder recorder = new StepRecorder(grid, SearchSide.FORWARD);
-        SearchResult result = algorithmFor(request.algorithm())
-                .search(grid, map.start(), map.end(), recorder);
+        StepRecorder recorder = new StepRecorder(grid);
+        SearchResult result;
+        if (request.bidirectional()) {
+            result = new BidirectionalSearch(algorithm).search(grid, map.start(), map.end(),
+                    recorder.observer(SearchSide.FORWARD), recorder.observer(SearchSide.BACKWARD));
+        } else {
+            result = algorithm.search(grid, map.start(), map.end(),
+                    recorder.observer(SearchSide.FORWARD));
+        }
 
         boolean found = result.found();
         SearchStats stats = new SearchStats(

@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntConsumer;
 
 import pathfinder.grid.Grid;
 import pathfinder.grid.Position;
@@ -100,6 +101,43 @@ public abstract class SearchAlgorithm {
         Objects.requireNonNull(observer, "observer");
         int source = grid.indexOf(start);
         int target = grid.indexOf(goal);
+        checkEndpoints(grid, source, target);
+
+        SearchRun run = newRun(grid, source, target, false, observer);
+        while (!run.isFinished()) {
+            run.step();
+        }
+        return run.result();
+    }
+
+    /**
+     * Starts a search that can be advanced one expansion at a time.
+     *
+     * @param grid     the map to search
+     * @param source   the starting cell's row-major index
+     * @param target   the goal cell's row-major index
+     * @param backward whether the run moves against the direction of travel,
+     *                 paying the terrain cost of the cell it leaves
+     * @param observer receives each search step
+     * @return the new run
+     */
+    final SearchRun newRun(Grid grid, int source, int target, boolean backward,
+            SearchObserver observer) {
+        return new SearchRun(grid, source, target, backward, observer);
+    }
+
+    /**
+     * Rejects endpoints that are walls, reporting the start first.
+     *
+     * @param grid   the map being searched
+     * @param source the starting cell's row-major index
+     * @param target the goal cell's row-major index
+     * @throws IllegalArgumentException if the start is a wall (with
+     *                                  {@link #START_BLOCKED_MESSAGE}) or the
+     *                                  destination is a wall
+     *                                  (with {@link #DESTINATION_BLOCKED_MESSAGE})
+     */
+    static void checkEndpoints(Grid grid, int source, int target) {
         // The start is checked first, so it is the one reported when both are walls.
         if (grid.isBlocked(source)) {
             throw new IllegalArgumentException(START_BLOCKED_MESSAGE);
@@ -107,12 +145,6 @@ public abstract class SearchAlgorithm {
         if (grid.isBlocked(target)) {
             throw new IllegalArgumentException(DESTINATION_BLOCKED_MESSAGE);
         }
-
-        SearchRun run = new SearchRun(grid, source, target, observer);
-        while (!run.isFinished()) {
-            run.step();
-        }
-        return run.result();
     }
 
     /**
@@ -139,6 +171,31 @@ public abstract class SearchAlgorithm {
     protected abstract boolean shouldUpdate(long candidateCost, long knownCost);
 
     /**
+     * Tells whether this algorithm can run from both ends at once with
+     * {@link BidirectionalSearch}.
+     *
+     * @return {@code true} unless a subclass opts out
+     */
+    protected boolean supportsBidirectional() {
+        return true;
+    }
+
+    /**
+     * Decides whether a bidirectional search can stop because no route cheaper
+     * than the best one found through a meeting cell is still possible. The
+     * default suits frontiers whose priorities are path costs.
+     *
+     * @param bestCost         the cost of the cheapest route found so far
+     * @param forwardPriority  the priority of the forward side's next cell
+     * @param backwardPriority the priority of the backward side's next cell
+     * @return whether to stop searching
+     */
+    protected boolean canStopBidirectional(long bestCost, long forwardPriority,
+            long backwardPriority) {
+        return forwardPriority + backwardPriority >= bestCost;
+    }
+
+    /**
      * Follows parent links back from the goal, then reverses them into
      * start-to-goal order.
      */
@@ -158,6 +215,7 @@ public abstract class SearchAlgorithm {
     final class SearchRun {
         private final Grid grid;
         private final int target;
+        private final boolean backward;
         private final SearchObserver observer;
         private final int[] parent;
         private final long[] cost;
@@ -166,6 +224,7 @@ public abstract class SearchAlgorithm {
         private final Frontier frontier;
         private int expandedCount;
         private boolean reachedTarget;
+        private IntConsumer reachedListener = cell -> { };
 
         /**
          * Starts a search by discovering the source cell.
@@ -173,11 +232,14 @@ public abstract class SearchAlgorithm {
          * @param grid     the map to search
          * @param source   the starting cell's row-major index
          * @param target   the goal cell's row-major index
+         * @param backward whether to pay the terrain cost of the cell being left
          * @param observer receives each search step
          */
-        SearchRun(Grid grid, int source, int target, SearchObserver observer) {
+        SearchRun(Grid grid, int source, int target, boolean backward,
+                SearchObserver observer) {
             this.grid = grid;
             this.target = target;
+            this.backward = backward;
             this.observer = observer;
             int cellCount = grid.size();
             parent = new int[cellCount];
@@ -224,11 +286,12 @@ public abstract class SearchAlgorithm {
                 if (expanded[next]) {
                     continue; // An expanded cell's route is final.
                 }
-                long nextCost = cost[cell] + grid.terrainCost(next);
+                long nextCost = cost[cell] + grid.terrainCost(backward ? cell : next);
                 long knownCost = cost[next];
                 if (shouldUpdate(nextCost, knownCost)) {
                     parent[next] = cell;
                     cost[next] = nextCost;
+                    reachedListener.accept(next);
                     frontier.push(next, nextCost);
                     if (knownCost == UNREACHED) {
                         // Report only the first route; later ones just replace it.
@@ -248,6 +311,53 @@ public abstract class SearchAlgorithm {
                 return SearchResult.unreachable(expandedCount);
             }
             return new SearchResult(tracePath(grid, parent, target), cost[target], expandedCount);
+        }
+
+        /**
+         * Returns the cost recorded for a cell so far.
+         *
+         * @param cell the cell's row-major index
+         * @return the cost from this run's source, or {@link #UNREACHED}
+         */
+        long costOf(int cell) {
+            return cost[cell];
+        }
+
+        /**
+         * Returns how many cells this run has expanded.
+         *
+         * @return the expanded-cell count
+         */
+        int expandedCount() {
+            return expandedCount;
+        }
+
+        /**
+         * Returns the priority of the cell this run would expand next.
+         *
+         * @return that priority, or {@link #UNREACHED} if the frontier is empty
+         */
+        long peekPriority() {
+            return frontier.isEmpty() ? UNREACHED : frontier.peekPriority();
+        }
+
+        /**
+         * Returns the cells from this run's source to a reached cell.
+         *
+         * @param cell a reached cell's row-major index
+         * @return the cells in source-to-cell order
+         */
+        List<Position> pathTo(int cell) {
+            return tracePath(grid, parent, cell);
+        }
+
+        /**
+         * Sets the listener called each time a cell gets a new or cheaper cost.
+         *
+         * @param listener receives the cell's row-major index
+         */
+        void onReached(IntConsumer listener) {
+            reachedListener = Objects.requireNonNull(listener, "listener");
         }
     }
 }

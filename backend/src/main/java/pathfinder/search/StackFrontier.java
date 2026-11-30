@@ -12,6 +12,7 @@ import java.util.NoSuchElementException;
  */
 final class StackFrontier implements Frontier {
     private int[] cells;
+    private long[] costs;
     private int size;
 
     /**
@@ -20,15 +21,20 @@ final class StackFrontier implements Frontier {
      * @param initialCapacity the number of cells to reserve space for
      */
     StackFrontier(int initialCapacity) {
-        cells = new int[Math.max(1, initialCapacity)];
+        int capacity = Math.max(1, initialCapacity);
+        cells = new int[capacity];
+        costs = new long[capacity];
     }
 
     @Override
     public void push(int cell, long cost) {
         if (size == cells.length) {
             cells = Arrays.copyOf(cells, cells.length * 2);
+            costs = Arrays.copyOf(costs, costs.length * 2);
         }
-        cells[size++] = cell;
+        cells[size] = cell;
+        costs[size] = cost;
+        size++;
     }
 
     @Override
@@ -37,6 +43,14 @@ final class StackFrontier implements Frontier {
             throw new NoSuchElementException("Frontier is empty.");
         }
         return cells[--size];
+    }
+
+    @Override
+    public long peekPriority() {
+        if (size == 0) {
+            throw new NoSuchElementException("Frontier is empty.");
+        }
+        return costs[size - 1];
     }
 
     @Override

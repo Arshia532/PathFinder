@@ -11,6 +11,7 @@ import { buildFrame, resultMessage } from './state/searchView';
 import { usePlayback } from './hooks/usePlayback';
 import { api } from './api/api'
 import { downloadText } from './utils/download';
+import { algorithms } from './data/algorithms';
 
 export function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
@@ -25,7 +26,10 @@ export function App() {
     }
     
   }, [])
-  const search = useSearch(state.map, state.algorithm, state.bidirectional, state.painting)
+  const bidirectionalAvailable =
+    algorithms.find((a) => a.id === state.algorithm)?.supportsBidirectional ?? false
+  const bidirectionalOn = state.bidirectional && bidirectionalAvailable
+  const search = useSearch(state.map, state.algorithm, bidirectionalOn, state.painting)
 
   const playback = usePlayback(search.result)
 
@@ -85,6 +89,7 @@ export function App() {
             onPaintMove={(cell) => dispatch({ type: 'paintMove', cell })}
             pathOrder={frame?.pathOrder ?? null}
             animatePath={playback.celebrate && search.result?.found === true}
+            bidirectional={bidirectionalOn}
           />
           <StatsCards
             visited={frame?.visited ?? 0}
@@ -97,7 +102,8 @@ export function App() {
         <div className={styles.sideColumn}>
           <ControlsPanel
             algorithm={state.algorithm}
-            bidirectional={state.bidirectional}
+            bidirectional={bidirectionalOn}
+            bidirectionalAvailable={bidirectionalAvailable}
             onAlgorithmChange={(algorithm) =>
               dispatch({ type: "setAlgorithm", algorithm })
             }
@@ -120,7 +126,7 @@ export function App() {
           />
           <AlgorithmCard
             algorithm={state.algorithm}
-            bidirectional={state.bidirectional}
+            bidirectional={bidirectionalOn}
           />
         </div>
       </div>

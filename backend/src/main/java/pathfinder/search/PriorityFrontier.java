@@ -112,6 +112,14 @@ final class PriorityFrontier implements Frontier {
     }
 
     @Override
+    public long peekPriority() {
+        if (size == 0) {
+            throw new NoSuchElementException("Frontier is empty.");
+        }
+        return priorities[0];
+    }
+
+    @Override
     public boolean isEmpty() {
         return size == 0;
     }

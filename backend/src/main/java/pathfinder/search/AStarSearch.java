@@ -35,4 +35,11 @@ public final class AStarSearch extends SearchAlgorithm {
         // Replace the recorded route only when a strictly cheaper one is found.
         return candidateCost < knownCost;
     }
+
+    @Override
+    protected boolean canStopBidirectional(long bestCost, long forwardPriority,
+            long backwardPriority) {
+        // Both priorities include a heuristic, so adding them would count it twice.
+        return Math.max(forwardPriority, backwardPriority) >= bestCost;
+    }
 }

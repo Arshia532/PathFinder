@@ -24,11 +24,15 @@
 
 .visited  { background: var(--color-cell-visited); }
 .frontier { background: var(--color-cell-frontier); }
+.visitedBackward  { background: var(--color-cell-visited-backward); }
+.frontierBackward { background: var(--color-cell-frontier-backward); }
 .current  { background: var(--color-cell-current); }
 .path     { background: var(--color-cell-path); }
 
 .stale .visited,
 .stale .frontier,
+.stale .visitedBackward,
+.stale .frontierBackward,
 .stale .current,
 .stale .path { opacity: 0.45; }
 

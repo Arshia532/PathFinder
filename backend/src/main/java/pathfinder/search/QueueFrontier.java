@@ -13,6 +13,7 @@ import java.util.NoSuchElementException;
  */
 final class QueueFrontier implements Frontier {
     private int[] cells;
+    private long[] costs;
     private int head;
     private int size;
 
@@ -22,7 +23,9 @@ final class QueueFrontier implements Frontier {
      * @param initialCapacity the number of cells to reserve space for
      */
     QueueFrontier(int initialCapacity) {
-        cells = new int[Math.max(1, initialCapacity)];
+        int capacity = Math.max(1, initialCapacity);
+        cells = new int[capacity];
+        costs = new long[capacity];
     }
 
     @Override
@@ -30,7 +33,9 @@ final class QueueFrontier implements Frontier {
         if (size == cells.length) {
             grow();
         }
-        cells[(head + size) % cells.length] = cell;
+        int index = (head + size) % cells.length;
+        cells[index] = cell;
+        costs[index] = cost;
         size++;
     }
 
@@ -46,17 +51,29 @@ final class QueueFrontier implements Frontier {
     }
 
     @Override
+    public long peekPriority() {
+        if (size == 0) {
+            throw new NoSuchElementException("Frontier is empty.");
+        }
+        return costs[head];
+    }
+
+    @Override
     public boolean isEmpty() {
         return size == 0;
     }
 
     /** Copies the cells, oldest first, into an array twice as large. */
     private void grow() {
-        int[] larger = new int[cells.length * 2];
+        int[] largerCells = new int[cells.length * 2];
+        long[] largerCosts = new long[cells.length * 2];
         for (int i = 0; i < size; i++) {
-            larger[i] = cells[(head + i) % cells.length];
+            int index = (head + i) % cells.length;
+            largerCells[i] = cells[index];
+            largerCosts[i] = costs[index];
         }
-        cells = larger;
+        cells = largerCells;
+        costs = largerCosts;
         head = 0;
     }
 }
