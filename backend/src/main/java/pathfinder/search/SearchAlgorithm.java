@@ -15,29 +15,25 @@ import pathfinder.grid.Position;
  * all algorithms share; each subclass only answers two questions:
  *
  * <ol>
- * <li>{@link #createFrontier(Grid, int) Which frontier?} The frontier's pop
- * order decides which discovered cell is expanded next.</li>
- * <li>{@link #shouldUpdate(long, long) Keep a newly found route?} When a
- * cell is reached again by a different route, should that route replace
- * the one already recorded?</li>
+ *   <li>{@link #createFrontier(Grid, int) Which frontier?} The frontier's pop
+ *       order decides which discovered cell is expanded next.</li>
+ *   <li>{@link #shouldUpdate(long, long) Keep a newly found route?} When a
+ *       cell is reached again by a different route, should that route replace
+ *       the one already recorded?</li>
  * </ol>
  *
- * <p>
- * This is the Template Method pattern: {@link #search} is {@code final}, so
+ * <p>This is the Template Method pattern: {@link #search} is {@code final}, so
  * the loop and its rules are identical for every algorithm, while the two
  * {@code protected abstract} methods are the steps subclasses fill in.
  *
- * <p>
- * Endpoint rules: endpoints outside the grid or on walls are rejected. A
+ * <p>Endpoint rules: endpoints outside the grid or on walls are rejected. A
  * start on a wall and a destination on a wall have separate messages; when
  * both are walls, the start is reported.
- * Identical traversable endpoints succeed at once with zero moves and zero
- * cost.
+ * Identical traversable endpoints succeed at once with zero moves and zero cost.
  * An unreachable goal produces a result whose {@link SearchResult#found()} is
  * {@code false}.
  *
- * <p>
- * Instances hold no state between searches, so one instance can be reused
+ * <p>Instances hold no state between searches, so one instance can be reused
  * and shared between threads. Each search takes time and memory proportional
  * to the number of grid cells.
  */
@@ -46,10 +42,12 @@ public abstract class SearchAlgorithm {
     protected static final long UNREACHED = Long.MAX_VALUE;
 
     /** The message of the exception thrown when the start cell is a wall. */
-    public static final String START_BLOCKED_MESSAGE = "The start cell is a wall. Choose a traversable start cell.";
+    public static final String START_BLOCKED_MESSAGE =
+            "The start cell is a wall. Choose a traversable start cell.";
 
     /** The message of the exception thrown when the destination cell is a wall. */
-    public static final String DESTINATION_BLOCKED_MESSAGE = "The destination cell is a wall. Choose a traversable destination cell.";
+    public static final String DESTINATION_BLOCKED_MESSAGE =
+            "The destination cell is a wall. Choose a traversable destination cell.";
 
     /** The parent of the start cell, where every path begins. */
     private static final int NO_PARENT = -1;
@@ -61,16 +59,15 @@ public abstract class SearchAlgorithm {
     /**
      * Searches for a path from {@code start} to {@code goal}.
      *
-     * @param grid  the map to search
+     * @param grid the map to search
      * @param start the starting cell
-     * @param goal  the destination cell
+     * @param goal the destination cell
      * @return the path found, or an unreachable result
-     * @throws NullPointerException      if any argument is null
+     * @throws NullPointerException if any argument is null
      * @throws IndexOutOfBoundsException if an endpoint is outside the grid
-     * @throws IllegalArgumentException  if the start is a wall (with
-     *                                   {@link #START_BLOCKED_MESSAGE}) or the
-     *                                   destination is a wall
-     *                                   (with {@link #DESTINATION_BLOCKED_MESSAGE})
+     * @throws IllegalArgumentException if the start is a wall (with
+     *         {@link #START_BLOCKED_MESSAGE}) or the destination is a wall
+     *         (with {@link #DESTINATION_BLOCKED_MESSAGE})
      */
     public final SearchResult search(Grid grid, Position start, Position goal) {
         return search(grid, start, goal, SearchObserver.NONE);
@@ -81,20 +78,19 @@ public abstract class SearchAlgorithm {
      * cell to {@code observer} when it is first discovered and when it is
      * expanded.
      *
-     * @param grid     the map to search
-     * @param start    the starting cell
-     * @param goal     the destination cell
+     * @param grid the map to search
+     * @param start the starting cell
+     * @param goal the destination cell
      * @param observer receives each search step
      * @return the path found, or an unreachable result
-     * @throws NullPointerException      if any argument is null
+     * @throws NullPointerException if any argument is null
      * @throws IndexOutOfBoundsException if an endpoint is outside the grid
-     * @throws IllegalArgumentException  if the start is a wall (with
-     *                                   {@link #START_BLOCKED_MESSAGE}) or the
-     *                                   destination is a wall
-     *                                   (with {@link #DESTINATION_BLOCKED_MESSAGE})
+     * @throws IllegalArgumentException if the start is a wall (with
+     *         {@link #START_BLOCKED_MESSAGE}) or the destination is a wall
+     *         (with {@link #DESTINATION_BLOCKED_MESSAGE})
      */
     public final SearchResult search(Grid grid, Position start, Position goal,
-            SearchObserver observer) {
+                                     SearchObserver observer) {
         Objects.requireNonNull(grid, "grid");
         Objects.requireNonNull(start, "start");
         Objects.requireNonNull(goal, "goal");
@@ -113,29 +109,28 @@ public abstract class SearchAlgorithm {
     /**
      * Starts a search that can be advanced one expansion at a time.
      *
-     * @param grid     the map to search
-     * @param source   the starting cell's row-major index
-     * @param target   the goal cell's row-major index
+     * @param grid the map to search
+     * @param source the starting cell's row-major index
+     * @param target the goal cell's row-major index
      * @param backward whether the run moves against the direction of travel,
-     *                 paying the terrain cost of the cell it leaves
+     *        paying the terrain cost of the cell it leaves
      * @param observer receives each search step
      * @return the new run
      */
     final SearchRun newRun(Grid grid, int source, int target, boolean backward,
-            SearchObserver observer) {
+                           SearchObserver observer) {
         return new SearchRun(grid, source, target, backward, observer);
     }
 
     /**
      * Rejects endpoints that are walls, reporting the start first.
      *
-     * @param grid   the map being searched
+     * @param grid the map being searched
      * @param source the starting cell's row-major index
      * @param target the goal cell's row-major index
      * @throws IllegalArgumentException if the start is a wall (with
-     *                                  {@link #START_BLOCKED_MESSAGE}) or the
-     *                                  destination is a wall
-     *                                  (with {@link #DESTINATION_BLOCKED_MESSAGE})
+     *         {@link #START_BLOCKED_MESSAGE}) or the destination is a wall
+     *         (with {@link #DESTINATION_BLOCKED_MESSAGE})
      */
     static void checkEndpoints(Grid grid, int source, int target) {
         // The start is checked first, so it is the one reported when both are walls.
@@ -151,9 +146,9 @@ public abstract class SearchAlgorithm {
      * Creates the empty frontier for one search. Its pop order defines the
      * order in which cells are expanded.
      *
-     * @param grid   the map being searched, for sizing the frontier
+     * @param grid the map being searched, for sizing the frontier
      * @param target the goal cell's row-major index, for frontiers that
-     *               prioritize cells close to the goal
+     *        prioritize cells close to the goal
      * @return a new, empty frontier
      */
     protected abstract Frontier createFrontier(Grid grid, int target);
@@ -164,8 +159,8 @@ public abstract class SearchAlgorithm {
      * parent and cost and pushes the cell onto the frontier again.
      *
      * @param candidateCost the total cost of the newly found route
-     * @param knownCost     the cost of the recorded route, or {@link #UNREACHED}
-     *                      if the cell has not been reached before
+     * @param knownCost the cost of the recorded route, or {@link #UNREACHED}
+     *        if the cell has not been reached before
      * @return whether to record the new route
      */
     protected abstract boolean shouldUpdate(long candidateCost, long knownCost);
@@ -185,20 +180,17 @@ public abstract class SearchAlgorithm {
      * than the best one found through a meeting cell is still possible. The
      * default suits frontiers whose priorities are path costs.
      *
-     * @param bestCost         the cost of the cheapest route found so far
-     * @param forwardPriority  the priority of the forward side's next cell
+     * @param bestCost the cost of the cheapest route found so far
+     * @param forwardPriority the priority of the forward side's next cell
      * @param backwardPriority the priority of the backward side's next cell
      * @return whether to stop searching
      */
     protected boolean canStopBidirectional(long bestCost, long forwardPriority,
-            long backwardPriority) {
+                                           long backwardPriority) {
         return forwardPriority + backwardPriority >= bestCost;
     }
 
-    /**
-     * Follows parent links back from the goal, then reverses them into
-     * start-to-goal order.
-     */
+    /** Follows parent links back from the goal, then reverses them into start-to-goal order. */
     private static List<Position> tracePath(Grid grid, int[] parent, int target) {
         List<Position> path = new ArrayList<>();
         for (int cell = target; cell != NO_PARENT; cell = parent[cell]) {
@@ -229,18 +221,20 @@ public abstract class SearchAlgorithm {
         /**
          * Starts a search by discovering the source cell.
          *
-         * @param grid     the map to search
-         * @param source   the starting cell's row-major index
-         * @param target   the goal cell's row-major index
+         * @param grid the map to search
+         * @param source the starting cell's row-major index
+         * @param target the goal cell's row-major index
          * @param backward whether to pay the terrain cost of the cell being left
          * @param observer receives each search step
          */
         SearchRun(Grid grid, int source, int target, boolean backward,
-                SearchObserver observer) {
+                  SearchObserver observer) {
             this.grid = grid;
             this.target = target;
             this.backward = backward;
             this.observer = observer;
+
+            // Per-search state, indexed by cell. parent[] is only read for reached cells.
             int cellCount = grid.size();
             parent = new int[cellCount];
             cost = new long[cellCount];
@@ -286,6 +280,7 @@ public abstract class SearchAlgorithm {
                 if (expanded[next]) {
                     continue; // An expanded cell's route is final.
                 }
+                // A backward run walks the path in reverse, so it pays for the cell it leaves.
                 long nextCost = cost[cell] + grid.terrainCost(backward ? cell : next);
                 long knownCost = cost[next];
                 if (shouldUpdate(nextCost, knownCost)) {

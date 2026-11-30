@@ -41,7 +41,10 @@ export function buildFrame(request: SearchRequest, response: SearchResponse, ste
         const backward = step.side === 'backward'
         marks.set(cellKey(step.expanded), backward ? 'visitedBackward' : 'visited')
         for (const cell of step.discovered) {
-            marks.set(cellKey(cell), backward ? 'frontierBackward' : 'frontier')
+            // In a bidirectional search one side can discover a cell the other side has
+            // already reached. Keep that mark, so a visited cell is not shown as frontier.
+            const key = cellKey(cell)
+            if (!marks.has(key)) marks.set(key, backward ? 'frontierBackward' : 'frontier')
         }
     }
 
