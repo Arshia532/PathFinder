@@ -6,6 +6,7 @@ import java.util.Random;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -208,5 +209,25 @@ class SearchAlgorithmTest {
             }
         }
         assertTrue(foundCount > 0, "Some random maps must be solvable for this test to mean anything");
+    }
+
+    @Test
+    void backwardRunMeasuresCostInTheForwardDirection() {
+        SearchAlgorithm dijkstra = new DijkstraSearch();
+        for (long seed = 0; seed < 50; seed++) {
+            Grid grid = randomWeighted(seed, 8, 10, 0.2);
+            int start = 0;
+            int goal = grid.size() - 1;
+            SearchResult forward = dijkstra.search(
+                    grid, grid.positionAt(start), grid.positionAt(goal));
+            SearchAlgorithm.SearchRun backward =
+                    dijkstra.newRun(grid, goal, start, true, SearchObserver.NONE);
+            while (!backward.isFinished()) {
+                backward.step();
+            }
+            SearchResult result = backward.result();
+            assertEquals(forward.found(), result.found(), "Seed " + seed);
+            assertEquals(forward.cost(), result.cost(), "Seed " + seed);
+        }
     }
 }

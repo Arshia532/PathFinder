@@ -16,11 +16,12 @@ const algorithmOptions: SegmentOption<AlgorithmId>[] = algorithms.map((a) => ({
 type AlgorithmSectionProps = {
     algorithm: AlgorithmId
     bidirectional: boolean
+    bidirectionalAvailable: boolean
     onAlgorithmChange: (algorithm: AlgorithmId) => void
     onBidirectionalChange: (bidirectional: boolean) => void
 }
 
-export function AlgorithmSection( {algorithm, bidirectional, onAlgorithmChange, onBidirectionalChange }: AlgorithmSectionProps) {
+export function AlgorithmSection( {algorithm, bidirectional, bidirectionalAvailable, onAlgorithmChange, onBidirectionalChange }: AlgorithmSectionProps) {
     return (
         <section className={styles.section} aria-labelledby="algorithm-title">
             <SectionTitle id="algorithm-title" dotColor="var(--color-dot-algorithm)">
@@ -39,8 +40,12 @@ export function AlgorithmSection( {algorithm, bidirectional, onAlgorithmChange, 
                 id="bidirectional" 
                 label="Bi-directional" 
                 checked={bidirectional}
+                disabled={!bidirectionalAvailable}
                 onChange={onBidirectionalChange}
             />
+            {!bidirectionalAvailable && (
+                <p className={styles.hint}>Not available for depth-first search.</p>
+            )}
         </section>
     )
 }

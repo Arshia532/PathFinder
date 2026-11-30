@@ -23,6 +23,9 @@ export function AlgorithmCard({ algorithm: algorithmId, bidirectional }: Algorit
                 Bi-directional: a second search starts from the end, and both stop where they meet.
                 </p>
             )}
+            {bidirectional && 'bidirectionalNote' in algorithm && (
+                <p className={styles.note}>{algorithm.bidirectionalNote}</p>
+            )}
         </section>
     )
 }

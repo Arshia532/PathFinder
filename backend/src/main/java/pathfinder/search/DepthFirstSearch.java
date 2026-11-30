@@ -26,4 +26,10 @@ public final class DepthFirstSearch extends SearchAlgorithm {
         // expanded next, which is what sends the search deeper.
         return true;
     }
+
+    @Override
+    protected boolean supportsBidirectional() {
+        // The two sides would meet at an arbitrary cell, so the joined path means little.
+        return false;
+    }
 }

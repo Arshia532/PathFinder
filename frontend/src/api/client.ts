@@ -48,3 +48,8 @@ export async function randomMapRequest(request: RandomMapRequest): Promise<GridM
     const response = await send('/api/maps/random', JSON.stringify(request))
     return (await response.json()) as GridMap
 }
+
+export async function mazeMapRequest(request: RandomMapRequest): Promise<GridMap> {
+    const response = await send('/api/maps/maze', JSON.stringify(request))
+    return (await response.json()) as GridMap
+}

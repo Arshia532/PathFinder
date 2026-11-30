@@ -114,6 +114,35 @@ class FrontierTest {
     }
 
     @Test
+    void peekPriorityReturnsNextPriorityWithoutRemoving() {
+        Frontier queue = new QueueFrontier(1);
+        queue.push(1, 5);
+        queue.push(2, 7);
+        assertEquals(5, queue.peekPriority());
+        assertEquals(1, queue.pop());
+        assertEquals(7, queue.peekPriority());
+
+        Frontier stack = new StackFrontier(1);
+        stack.push(1, 5);
+        stack.push(2, 7);
+        assertEquals(7, stack.peekPriority());
+        assertEquals(2, stack.pop());
+        assertEquals(5, stack.peekPriority());
+
+        Frontier priority = new PriorityFrontier(1, cell -> cell);
+        priority.push(10, 1);
+        priority.push(3, 4);
+        assertEquals(7, priority.peekPriority());
+        assertEquals(3, priority.pop());
+        assertEquals(11, priority.peekPriority());
+
+        for (Frontier frontier : new Frontier[] {
+                new QueueFrontier(0), new StackFrontier(0), new PriorityFrontier(0)}) {
+            assertThrows(NoSuchElementException.class, frontier::peekPriority);
+        }
+    }
+
+    @Test
     void emptyFrontiersRejectPopEvenWithZeroInitialCapacity() {
         for (Frontier frontier : new Frontier[] {
                 new QueueFrontier(0), new StackFrontier(0), new PriorityFrontier(0)}) {

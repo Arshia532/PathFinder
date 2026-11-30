@@ -1,7 +1,8 @@
 import type { Cell, SearchRequest, SearchResponse } from '../api/types'
 import type { SearchState } from '../hooks/useSearch'
 
-export type CellMark = 'visited' | 'frontier' | 'current' | 'path'
+export type CellMark =
+    | 'visited' | 'frontier' | 'visitedBackward' | 'frontierBackward' | 'current' | 'path'
 
 export type StepInfo = {
     verb: string
@@ -34,15 +35,23 @@ export function buildFrame(request: SearchRequest, response: SearchResponse, ste
     const pathOrder = new Map<string, number>()
 
     marks.set(cellKey(request.start), 'frontier')
-    if (request.bidirectional) marks.set(cellKey(request.end), 'frontier')
+    if (request.bidirectional) marks.set(cellKey(request.end), 'frontierBackward')
 
     for (const step of shown) {
-        marks.set(cellKey(step.expanded), 'visited')
-        for (const cell of step.discovered) marks.set(cellKey(cell), 'frontier')
+        const backward = step.side === 'backward'
+        marks.set(cellKey(step.expanded), backward ? 'visitedBackward' : 'visited')
+        for (const cell of step.discovered) {
+            // In a bidirectional search one side can discover a cell the other side has
+            // already reached. Keep that mark, so a visited cell is not shown as frontier.
+            const key = cellKey(cell)
+            if (!marks.has(key)) marks.set(key, backward ? 'frontierBackward' : 'frontier')
+        }
     }
 
     let frontier = 0
-    for (const mark of marks.values()) if (mark === 'frontier') frontier++
+    for (const mark of marks.values()) {
+        if (mark === 'frontier' || mark === 'frontierBackward') frontier++
+    }
 
     const last = shown.at(-1)
     if (finished) {

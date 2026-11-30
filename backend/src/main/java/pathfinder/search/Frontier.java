@@ -15,7 +15,7 @@ public interface Frontier {
      *
      * @param cell the cell's row-major index
      * @param cost the total path cost from the start to the cell; order-based
-     *        frontiers, such as queues and stacks, ignore it
+     *        frontiers, such as queues and stacks, do not order by it
      */
     void push(int cell, long cost);
 
@@ -26,6 +26,15 @@ public interface Frontier {
      * @throws java.util.NoSuchElementException if the frontier is empty
      */
     int pop();
+
+    /**
+     * Returns the priority of the cell that {@link #pop()} would return next,
+     * without removing it. Queues and stacks report that cell's pushed cost.
+     *
+     * @return the next cell's priority
+     * @throws java.util.NoSuchElementException if the frontier is empty
+     */
+    long peekPriority();
 
     /**
      * Tests whether any cells are waiting to be expanded.

@@ -14,6 +14,7 @@ import { useState } from 'react';
 type ControlsPanelProps = {
     algorithm: AlgorithmId
     bidirectional: boolean
+    bidirectionalAvailable: boolean
     onAlgorithmChange: (algorithm: AlgorithmId) => void
     onBidirectionalChange: (bidirectional: boolean) => void
     tool: Tool
@@ -28,11 +29,12 @@ type ControlsPanelProps = {
     seed: string
     onSeedChange: (seed: string) => void
     onGenerateRandom: () => void
+    onGenerateMaze: () => void
     onGenerateFromSeed: () => void
 }
 
-export function ControlsPanel ({ algorithm, bidirectional, onAlgorithmChange, onBidirectionalChange, tool, onToolChange, onResetMap,
-            step, result, playback, width, height, onResize, seed, onSeedChange, onGenerateRandom, onGenerateFromSeed  }: ControlsPanelProps) {
+export function ControlsPanel ({ algorithm, bidirectional, bidirectionalAvailable, onAlgorithmChange, onBidirectionalChange, tool, onToolChange, onResetMap,
+            step, result, playback, width, height, onResize, seed, onSeedChange, onGenerateRandom, onGenerateMaze, onGenerateFromSeed  }: ControlsPanelProps) {
     const [activeTab, setActiveTab] = useState('map');
 
     return (
@@ -53,12 +55,14 @@ export function ControlsPanel ({ algorithm, bidirectional, onAlgorithmChange, on
                 seed={seed}
                 onSeedChange={onSeedChange}
                 onGenerateRandom={onGenerateRandom}
+                onGenerateMaze={onGenerateMaze}
                 onGenerateFromSeed={onGenerateFromSeed}
             />
             <TerrainSection hidden={activeTab !== 'terrain'} />
             <AlgorithmSection 
                 algorithm = {algorithm}
                 bidirectional = {bidirectional}
+                bidirectionalAvailable = {bidirectionalAvailable}
                 onAlgorithmChange = {onAlgorithmChange}
                 onBidirectionalChange = {onBidirectionalChange}
             />

@@ -13,6 +13,7 @@ import pathfinder.grid.Grid;
 import pathfinder.grid.Position;
 import pathfinder.search.BreadthFirstSearch;
 import pathfinder.search.DepthFirstSearch;
+import pathfinder.search.SearchObserver;
 import pathfinder.search.SearchResult;
 
 class StepRecorderTest {
@@ -20,13 +21,14 @@ class StepRecorderTest {
     @Test
     void groupsDiscoveriesUnderTheExpandedCell() {
         Grid grid = new Grid(2, 2);
-        StepRecorder recorder = new StepRecorder(grid, SearchSide.FORWARD);
+        StepRecorder recorder = new StepRecorder(grid);
+        SearchObserver forward = recorder.observer(SearchSide.FORWARD);
 
-        recorder.cellDiscovered(0); // start
-        recorder.cellExpanded(0);
-        recorder.cellDiscovered(1);
-        recorder.cellDiscovered(2);
-        recorder.cellExpanded(1);
+        forward.cellDiscovered(0); // start
+        forward.cellExpanded(0);
+        forward.cellDiscovered(1);
+        forward.cellDiscovered(2);
+        forward.cellExpanded(1);
 
         assertEquals(List.of(
                 new SearchStep(new Position(0, 0),
@@ -38,10 +40,11 @@ class StepRecorderTest {
     @Test
     void recordsOneStepPerExpansionEndingAtTheGoal() {
         Grid grid = new Grid(1, 3);
-        StepRecorder recorder = new StepRecorder(grid, SearchSide.FORWARD);
+        StepRecorder recorder = new StepRecorder(grid);
 
         SearchResult result = new BreadthFirstSearch()
-                .search(grid, new Position(0, 0), new Position(0, 2), recorder);
+                .search(grid, new Position(0, 0), new Position(0, 2),
+                        recorder.observer(SearchSide.FORWARD));
         List<SearchStep> steps = recorder.steps();
 
         assertEquals(result.expandedCount(), steps.size());
@@ -52,9 +55,10 @@ class StepRecorderTest {
     @Test
     void discoversEachCellAtMostOnce() {
         Grid grid = new Grid(5, 5);
-        StepRecorder recorder = new StepRecorder(grid, SearchSide.FORWARD);
+        StepRecorder recorder = new StepRecorder(grid);
 
-        new DepthFirstSearch().search(grid, new Position(0, 0), new Position(4, 4), recorder);
+        new DepthFirstSearch().search(grid, new Position(0, 0), new Position(4, 4),
+                recorder.observer(SearchSide.FORWARD));
 
         Set<Position> seen = new HashSet<>();
         for (SearchStep step : recorder.steps()) {
@@ -62,5 +66,25 @@ class StepRecorderTest {
                 assertTrue(seen.add(cell), "discovered twice: " + cell);
             }
         }
+    }
+
+    @Test
+    void keepsBothSidesStepsInTheOrderTheyHappen() {
+        Grid grid = new Grid(1, 4);
+        StepRecorder recorder = new StepRecorder(grid);
+        SearchObserver forward = recorder.observer(SearchSide.FORWARD);
+        SearchObserver backward = recorder.observer(SearchSide.BACKWARD);
+
+        forward.cellDiscovered(0);
+        backward.cellDiscovered(3);
+        forward.cellExpanded(0);
+        forward.cellDiscovered(1);
+        backward.cellExpanded(3);
+        backward.cellDiscovered(2);
+
+        assertEquals(List.of(
+                new SearchStep(new Position(0, 0), List.of(new Position(0, 1)), SearchSide.FORWARD),
+                new SearchStep(new Position(0, 3), List.of(new Position(0, 2)), SearchSide.BACKWARD)),
+                recorder.steps());
     }
 }

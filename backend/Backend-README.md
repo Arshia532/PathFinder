@@ -9,14 +9,14 @@ search packages are plain Java; only `pathfinder.api` and the
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pathfinder.grid`       | `Grid` and `Position`: the immutable map model | [0001](../docs/Architecture%20Decision%20Record/0001-grid-foundation.md), [0003](../docs/Architecture%20Decision%20Record/0003-terrain-limits-and-grid-equality.md) |
 | `pathfinder.generation` | `RandomGridGenerator` and `MazeGenerator`: seeded random walls and mazes | [0005](../docs/Architecture%20Decision%20Record/0005-seeded-random-generation.md), [0007](../docs/Architecture%20Decision%20Record/0007-seeded-maze-generation.md) |
-| `pathfinder.search`     | The shared search loop, BFS, DFS, Dijkstra, and A\* | [0004](../docs/Architecture%20Decision%20Record/0004-shared-search-engine.md), [0008](../docs/Architecture%20Decision%20Record/0008-dijkstra-and-astar.md) |
+| `pathfinder.search`     | The shared search loop, BFS, DFS, Dijkstra, A\*, and bidirectional search | [0004](../docs/Architecture%20Decision%20Record/0004-shared-search-engine.md), [0008](../docs/Architecture%20Decision%20Record/0008-dijkstra-and-astar.md), [0009](../docs/Architecture%20Decision%20Record/0009-bidirectional-search.md) |
 | `pathfinder.api`        | Spring Boot endpoints for search and maps      | [0006](../docs/Architecture%20Decision%20Record/0006-http-api.md)                                                                                                   |
 
 Sources are in `src/main/java/`, and each package has matching tests in
 `src/test/java/`. The build is described in
 [ADR 0002](../docs/Architecture%20Decision%20Record/0002-maven-build.md).
 
-Not yet implemented: bidirectional search and terrain costs in API requests.
+Not yet implemented: terrain costs in API requests.
 How to start the server is described in [How to run](../docs/how-to-run.md).
 
 ## Grid model
@@ -170,10 +170,12 @@ The design is recorded in
 
 `src/main/java/pathfinder/search/` finds a path between two cells of a grid.
 BFS, DFS, Dijkstra, and A\* all run on one shared search loop as small
-subclasses. The design is recorded in
-[ADR 0004](../docs/Architecture%20Decision%20Record/0004-shared-search-engine.md)
+subclasses, and BFS, Dijkstra, and A\* can also search from both ends. The design
+is recorded in
+[ADR 0004](../docs/Architecture%20Decision%20Record/0004-shared-search-engine.md),
+[ADR 0008](../docs/Architecture%20Decision%20Record/0008-dijkstra-and-astar.md),
 and
-[ADR 0008](../docs/Architecture%20Decision%20Record/0008-dijkstra-and-astar.md).
+[ADR 0009](../docs/Architecture%20Decision%20Record/0009-bidirectional-search.md).
 
 ```java
 Grid grid = new Grid(3, 3);
@@ -271,13 +273,49 @@ expands 5 cells straight along a shortest path. On weighted terrain, Dijkstra
 and A\* detour around expensive cells when doing so lowers the total cost, while
 BFS still picks the path with the fewest moves.
 
+### Bidirectional search
+
+`BidirectionalSearch` wraps an algorithm and runs it from both ends at once: one
+run from the start toward the goal, and one from the goal toward the start. The
+two runs take turns, one expansion each.
+
+```java
+SearchResult result = new BidirectionalSearch(new DijkstraSearch())
+        .search(grid, new Position(0, 0), new Position(2, 2));
+```
+
+- **Steppable runs.** The shared loop lives in `SearchAlgorithm.SearchRun`, which
+  expands one cell per `step()`. `search` steps one run to the end;
+  `BidirectionalSearch` steps two runs in turns. There is still only one loop.
+- **Meeting cell.** Whenever a cell gets a new or cheaper cost on either side,
+  the search checks whether both sides have reached it, and keeps the cell with
+  the lowest combined cost. The path is the forward path to that cell followed
+  by the backward path reversed.
+- **Backward costs.** Terrain cost is paid on entering a cell, so the backward
+  run pays the cost of the cell it leaves. Its costs then equal the forward cost
+  of the same route.
+- **When to stop.** Each algorithm decides through `canStopBidirectional`. BFS
+  and Dijkstra stop when the costs at the front of the two frontiers add up to
+  at least the best meeting cost. A\* stops when the larger of its two frontier
+  priorities reaches it, because each priority already includes an estimate of
+  the remaining cost. Dijkstra and A\* therefore still return a lowest-cost
+  path, and BFS returns a path with the fewest moves when every cell costs the
+  same.
+- **DFS** opts out through `supportsBidirectional()`: its two sides would meet
+  at an arbitrary cell. `new BidirectionalSearch(new DepthFirstSearch())` throws
+  `IllegalArgumentException` with `BidirectionalSearch.UNSUPPORTED_MESSAGE`.
+
+`expandedCount()` adds up the cells both sides expanded. A\* usually expands more
+cells from both ends than from one, since it already heads for the goal.
+
 ### Code structure
 
 | Type                                                                       | Role                                                                                                  |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `SearchAlgorithm`                                                          | Abstract base class. Contains the shared `final` search loop and declares the two `abstract` steps.   |
+| `SearchAlgorithm`                                                          | Abstract base class. Contains the shared search loop (as the steppable inner class `SearchRun`) and declares the two `abstract` steps. |
 | `BreadthFirstSearch`, `DepthFirstSearch`, `DijkstraSearch`, `AStarSearch`  | Concrete algorithms. Each implements only the two steps.                                              |
-| `Frontier`                                                                 | Interface for the collection of discovered cells: `push`, `pop`, `isEmpty`.                           |
+| `BidirectionalSearch`                                                      | Runs an algorithm from both ends and joins the two halves at the cheapest meeting cell.               |
+| `Frontier`                                                                 | Interface for the collection of discovered cells: `push`, `pop`, `peekPriority`, `isEmpty`.           |
 | `QueueFrontier`, `StackFrontier`, `PriorityFrontier`                       | Package-private frontiers backed by primitive `int[]` and `long[]` arrays that grow when full.        |
 | `SearchResult`                                                             | Immutable record of the path, its cost, and the number of cells expanded.                             |
 | `SearchObserver`                                                           | Optional listener that receives each step of a search. The API's `StepRecorder` uses it for playback. |
@@ -303,7 +341,8 @@ Dijkstra and A\* run in O(cells log cells) time.
 
 A `SearchObserver` passed to `search` is told when each cell is discovered and
 when it is expanded. Every cell is discovered at most once, always before it is
-expanded, and expanded at most once, for every algorithm.
+expanded, and expanded at most once, for every algorithm. A bidirectional search
+takes one observer per side, and these rules hold for each side.
 
 ### Search rules
 
@@ -385,7 +424,7 @@ Each package has its own tests under `src/test/java/pathfinder/`:
 - `generation/`: reproducibility from a seed, extreme probabilities, maze
   connectivity and shape, and input validation.
 - `search/`: the shared search rules, run against every algorithm, plus BFS,
-  DFS, Dijkstra, A\*, frontier, and result tests. `SearchFixtures` builds small
+  DFS, Dijkstra, A\*, bidirectional, frontier, and result tests. `SearchFixtures` builds small
   test maps from text rows such as `"..#.."`.
 - `api/`: JSON reading and writing, map rules, step recording, and the
   endpoints over HTTP.

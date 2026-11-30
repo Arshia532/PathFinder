@@ -7,6 +7,7 @@ import { Stepper } from '../../ui/Stepper';
 import { Button } from '../../ui/Button';
 import { RotateCcwIcon } from '../../icons/RotateCcwIcon';
 import { ShuffleIcon } from '../../icons/ShuffleIcon'; 
+import { MazeIcon } from '../../icons/MazeIcon';
 
 import { SegmentedControl, type SegmentOption } from '../../ui/SegmentedControl';
 
@@ -30,10 +31,11 @@ type MapSectionProps = {
     seed: string
     onSeedChange: (seed: string) => void
     onGenerateRandom: () => void
+    onGenerateMaze: () => void
     onGenerateFromSeed: () => void
 }
 
-export function MapSection ({ hidden, tool, onToolChange, onResetMap, width, height, onResize, seed, onSeedChange, onGenerateRandom, onGenerateFromSeed }: MapSectionProps) {
+export function MapSection ({ hidden, tool, onToolChange, onResetMap, width, height, onResize, seed, onSeedChange, onGenerateRandom, onGenerateMaze, onGenerateFromSeed }: MapSectionProps) {
     const isPreset = gridSizePresets.some((p) => p.cols === width && p.rows === height)
     const sizeValue = isPreset ? `${width}x${height}` : 'custom'
 
@@ -122,6 +124,10 @@ export function MapSection ({ hidden, tool, onToolChange, onResetMap, width, hei
                 <Button variant="primary" className={styles.grow} onClick={onGenerateRandom}>
                     <ShuffleIcon size={18} strokeWidth={1.8}/>
                     Generate Random
+                </Button>
+                <Button variant="ghost" className={styles.fill} onClick={onGenerateMaze}>
+                    <MazeIcon size={18} strokeWidth={1.8}/>
+                    Generate Maze
                 </Button>
                 <Button variant="ghost" className={styles.fill} onClick={onResetMap}>
                     <RotateCcwIcon size={18} strokeWidth={1.8}/>
