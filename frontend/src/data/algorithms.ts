@@ -22,6 +22,8 @@ export const algorithms = [
     name: 'A* search',
     description:
       'Like Dijkstra, but each step also adds a guess of the remaining distance to the end (Manhattan distance here). That pull toward the goal means far fewer cells are explored, and the path is still the shortest as long as the guess never overestimates.',
+    bidirectionalNote:
+      'A* already heads straight for the end, so searching from both ends usually visits more cells, not fewer. The path is still the shortest.',
   },
   {
     id: 'dijkstra',

@@ -76,6 +76,15 @@ export function App() {
     generateMap(seed)
   }
 
+  const generateMaze = () => {
+    const seed = Math.floor(Math.random() * 100_000)
+    dispatch({ type: 'setSeed', seed: String(seed) })
+    const { width, height } = state.map
+    api.mazeMap({ width, height, seed })
+      .then((map) => dispatch({ type: 'loadMap', map }))
+      .catch((error: unknown) => dispatch({ type: 'fileFailed', message: errorMessage(error) }))
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.layout}>
@@ -122,6 +131,7 @@ export function App() {
             seed = {state.seed}
             onSeedChange = {(seed) => dispatch({ type: 'setSeed', seed })}
             onGenerateRandom = {generateNewMap}
+            onGenerateMaze = {generateMaze}
             onGenerateFromSeed = {() => generateMap(state.seed)}
           />
           <AlgorithmCard

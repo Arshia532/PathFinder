@@ -29,11 +29,12 @@ type ControlsPanelProps = {
     seed: string
     onSeedChange: (seed: string) => void
     onGenerateRandom: () => void
+    onGenerateMaze: () => void
     onGenerateFromSeed: () => void
 }
 
 export function ControlsPanel ({ algorithm, bidirectional, bidirectionalAvailable, onAlgorithmChange, onBidirectionalChange, tool, onToolChange, onResetMap,
-            step, result, playback, width, height, onResize, seed, onSeedChange, onGenerateRandom, onGenerateFromSeed  }: ControlsPanelProps) {
+            step, result, playback, width, height, onResize, seed, onSeedChange, onGenerateRandom, onGenerateMaze, onGenerateFromSeed  }: ControlsPanelProps) {
     const [activeTab, setActiveTab] = useState('map');
 
     return (
@@ -54,6 +55,7 @@ export function ControlsPanel ({ algorithm, bidirectional, bidirectionalAvailabl
                 seed={seed}
                 onSeedChange={onSeedChange}
                 onGenerateRandom={onGenerateRandom}
+                onGenerateMaze={onGenerateMaze}
                 onGenerateFromSeed={onGenerateFromSeed}
             />
             <TerrainSection hidden={activeTab !== 'terrain'} />

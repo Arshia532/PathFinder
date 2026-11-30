@@ -110,3 +110,7 @@ export function mockImportMap(text: string): Promise<GridMap> {
 export function mockRandomMap(): Promise<GridMap> {
     return Promise.reject(new Error('Random maps need the backend (set VITE_API_MODE=real).'))
 }
+
+export function mockMazeMap(): Promise<GridMap> {
+    return Promise.reject(new Error('Mazes need the backend (set VITE_API_MODE=real).'))
+}
