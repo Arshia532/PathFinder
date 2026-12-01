@@ -98,7 +98,8 @@ To work without the backend, run `npm run dev:mock` instead.
 - [x] Search playback and path animation
 - [x] Connected to Spring Boot: search and random maps
 - [x] Save and load through Spring Boot
-- [ ] A*, Dijkstra and bidirectional search (backend)
+- [x] A*, Dijkstra and bidirectional search (backend)
+- [x] Generate Maze button
 
 ## Toolchain notes
 

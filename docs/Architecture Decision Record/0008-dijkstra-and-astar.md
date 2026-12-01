@@ -5,6 +5,9 @@ loop in `pathfinder.search`, and `POST /api/search` serves `"dijkstra"` and
 `"astar"`. Terrain costs in API requests and bidirectional search are not
 implemented yet.
 
+Update (November 30, 2026): bidirectional search was added in
+[0009](0009-bidirectional-search.md).
+
 ## Context
 
 `SearchAlgorithm` (see [0004](0004-shared-search-engine.md)) already provides

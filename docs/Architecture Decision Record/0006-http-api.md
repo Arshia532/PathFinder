@@ -4,6 +4,10 @@ Status: Implemented. `POST /api/search` runs BFS and DFS and records every step,
 and the map endpoints generate, export, and import maps. Terrain costs, A*,
 Dijkstra, and bidirectional search are not yet available through the API.
 
+Update (November 30, 2026): A* and Dijkstra became available in
+[0008](0008-dijkstra-and-astar.md), and bidirectional search in
+[0009](0009-bidirectional-search.md).
+
 ## Context
 
 The frontend renders maps and replays searches, but it never runs a search

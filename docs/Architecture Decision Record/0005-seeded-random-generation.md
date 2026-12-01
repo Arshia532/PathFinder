@@ -4,6 +4,9 @@ Status: Implemented. `RandomGridGenerator` creates random walls from a seed.
 Random terrain costs and other generation strategies, such as mazes, are not
 implemented.
 
+Update (November 30, 2026): maze generation was added in
+[0007](0007-seeded-maze-generation.md).
+
 ## Context
 
 PathFinder lets a user generate a map instead of drawing one. A generated map

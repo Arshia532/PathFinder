@@ -3,6 +3,11 @@
 Status: Implemented. Breadth-first and depth-first search run on one shared
 search loop. Dijkstra, A*, and bidirectional search are planned, not implemented.
 
+Update (November 30, 2026): Dijkstra and A* were added in
+[0008](0008-dijkstra-and-astar.md). Bidirectional search was added in
+[0009](0009-bidirectional-search.md), which made this loop steppable instead of
+adding a second driver.
+
 ## Context
 
 PathFinder needs BFS, DFS, Dijkstra, and A* on the same grid rules (see
