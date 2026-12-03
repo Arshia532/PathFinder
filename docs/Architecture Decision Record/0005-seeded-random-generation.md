@@ -5,9 +5,6 @@ Mazes were added in [0007](0007-seeded-maze-generation.md). Random terrain is
 not generated; generated maps are walls and pavement
 ([0010](0010-terrain-costs.md)).
 
-Update (November 30, 2026): maze generation was added in
-[0007](0007-seeded-maze-generation.md).
-
 ## Context
 
 PathFinder lets a user generate a map instead of drawing one. A generated map

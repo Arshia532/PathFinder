@@ -21,7 +21,8 @@ Add each pull request when it is merged, with the member who reviewed it.
 | Nov 24 | Maze generator and maze endpoint | Gleb Gulid | #6 | TODO |
 | Nov 25 | Dijkstra and A* | Arshia Azarbad | #7 | TODO |
 | Nov 28–30 | Bidirectional search and Generate Maze button | Arshia Farvard | #8 | TODO |
-| Nov 30–Dec 1 | Project documentation | Arshia Farvard | TODO | TODO |
+| Dec 3 | Terrain costs (Pandolf), terrain painting, and the `cells` map format | Arshia Azarbad | #9 | TODO |
+| Nov 30–Dec 3 | Project documentation | Arshia Farvard | TODO | TODO |
 
 ## Phases
 
@@ -29,5 +30,5 @@ Add each pull request when it is merged, with the member who reviewed it.
 |---|---|---|
 | 1. Define | September to October 23 | Chose the project and created the repository. |
 | 2. Design | October 23 to November 4 | Designed the interface in Figma; decided the grid model and build (ADR 0001 to 0003). |
-| 3. Implement | November 4 to 30 | Pull requests #1 to #8, each with tests and an ADR. |
+| 3. Implement | November 4 to December 3 | Pull requests #1 to #9, each with tests and an ADR. |
 | 4. Validate and deliver | November 30 to December 8 | Documentation, testing, video, demonstration, and ePortfolios. |

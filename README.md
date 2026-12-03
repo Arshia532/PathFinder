@@ -9,6 +9,7 @@ draws it and replays it.
 
 - BFS, DFS, Dijkstra, and A* search
 - Bidirectional search, for every algorithm except DFS
+- Six terrain types, from pavement to sand, with costs from the Pandolf walking-effort equation
 - Random maps and mazes generated from a seed; the same seed always gives the same map
 - Step-by-step replay showing cells visited, path length, and path cost
 - Edit the map by hand, and save or load it as a file
@@ -60,7 +61,7 @@ end with `BUILD SUCCESS`.
 | [Team and contributions](docs/team.md) | Members, who did what, and the project phases |
 | [AI assistance and sources](docs/ai-assistance-log.md) | How AI was used, and code taken from other sources |
 | [How to run](docs/how-to-run.md) | Full setup, tests, and troubleshooting |
-| [Backend](backend/Backend-README.md) and [frontend](frontend/README.md) READMEs | How the code in each part is organized |
+| [Backend](backend/README.md) and [frontend](frontend/README.md) READMEs | How the code in each part is organized |
 
 ## Team
 

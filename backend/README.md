@@ -416,7 +416,8 @@ The design is recorded in
 The build requires JDK 26. The Maven wrapper downloads and caches Maven 3.9.9 on
 first use and checks its SHA-256, so no separate Maven installation is needed.
 The first build needs a network connection to download Maven and the
-dependencies. The build rejects other Java and Maven versions.
+dependencies. The build rejects other Java and Maven versions. To select
+JDK 26, see [How to run](../docs/how-to-run.md).
 
 From the repository root in PowerShell:
 
@@ -453,21 +454,6 @@ On macOS and Linux, use `./mvnw` in place of `.\mvnw.cmd`.
 Generated files are ignored by Git. The JAR is a Spring Boot application that
 starts the API server on port 8080 with
 `java -jar target/pathfinder-backend-0.1.0-SNAPSHOT.jar`.
-
-### Selecting JDK 26
-
-In an IDE, open `backend/pom.xml` as a Maven project and select JDK 26 for both
-the project SDK and the Maven runner. If a terminal still uses an older JDK,
-point the current PowerShell session at JDK 26:
-
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-26.0.2.101-hotspot'
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-java -version
-```
-
-Replace the path with your own installation directory. This affects only the
-current terminal and does not change the system-wide Java default.
 
 ### Tests
 

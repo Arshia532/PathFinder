@@ -8,13 +8,15 @@ classes are drawn in the [UML class diagram](UML/UML.md).
 
 | Package | Role |
 |---|---|
-| `grid` | `Grid` and `Position`: the immutable map model |
+| `grid` | `Grid` and `Position`: the immutable map model; `TerrainType`: the kinds of ground and their costs |
 | `generation` | Seeded random maps and mazes |
 | `search` | The shared search loop, the four algorithms, and bidirectional search |
 | `api` | Spring Boot controllers and services; the only package that uses Spring |
 
 The server keeps nothing between requests. The React frontend only shows and
-replays what the backend returns.
+replays what the backend returns. Terrain costs come from the Pandolf
+walking-effort equation (ADR 0010), so A* multiplies its distance estimate by
+the cheapest open cost to stay admissible.
 
 ## Patterns
 
@@ -27,7 +29,8 @@ replays what the backend returns.
 
 ## SOLID and GRASP
 
-- **Single responsibility:** `Grid` stores the map, `SearchRun` holds one
+- **Single responsibility:** `Grid` stores the map as numbers, `TerrainType`
+  knows the kinds of ground and their costs, `SearchRun` holds one
   search's state, `StepRecorder` records playback, `MapRules` checks maps, and
   controllers only handle HTTP.
 - **Open/closed:** a new algorithm is one subclass with two methods.
@@ -49,7 +52,8 @@ replays what the backend returns.
 | Flat `boolean[]` and `int[]` | `Grid` | O(1) lookup by cell index, with no object per cell |
 | `int[]`, `long[]`, and `boolean[]` for each search | `SearchRun` | O(1) access with no boxing; `long` costs cannot overflow |
 | Circular queue, stack, and binary min-heap on primitive arrays | Frontiers | O(1), O(1), and O(log n) per operation |
-| `LinkedHashSet<Position>` | `MapRules` | Removes duplicate walls while keeping their order |
+| `List<String>`, one string per row and one character per cell | `GridMap.cells` | Keeps map files small and readable; `MapRules.toGrid` turns it into `Grid`'s arrays |
+| `enum` with a symbol and cost for each constant | `TerrainType` | A fixed set of terrains; `fromSymbol` finds the terrain for a character |
 
 ## Memory and resources
 

@@ -6,10 +6,6 @@ added in [0008](0008-dijkstra-and-astar.md) and bidirectional search in
 [0009](0009-bidirectional-search.md). The `walls` list described here was
 replaced by a `cells` layer with terrain in [0010](0010-terrain-costs.md).
 
-Update (November 30, 2026): A* and Dijkstra became available in
-[0008](0008-dijkstra-and-astar.md), and bidirectional search in
-[0009](0009-bidirectional-search.md).
-
 ## Context
 
 The frontend renders maps and replays searches, but it never runs a search

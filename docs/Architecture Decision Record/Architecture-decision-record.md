@@ -15,3 +15,4 @@ Verification. To add a record, copy the structure of the most recent one.
 | [0007](0007-seeded-maze-generation.md) | Seeded maze generation |
 | [0008](0008-dijkstra-and-astar.md) | Dijkstra and A* search |
 | [0009](0009-bidirectional-search.md) | Bidirectional search |
+| [0010](0010-terrain-costs.md) | Terrain costs from the Pandolf equation |

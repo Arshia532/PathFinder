@@ -5,11 +5,6 @@ search loop. Dijkstra and A* were added on the same loop in
 [0008](0008-dijkstra-and-astar.md), and bidirectional search in
 [0009](0009-bidirectional-search.md).
 
-Update (November 30, 2026): Dijkstra and A* were added in
-[0008](0008-dijkstra-and-astar.md). Bidirectional search was added in
-[0009](0009-bidirectional-search.md), which made this loop steppable instead of
-adding a second driver.
-
 ## Context
 
 PathFinder needs BFS, DFS, Dijkstra, and A* on the same grid rules (see

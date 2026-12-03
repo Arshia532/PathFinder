@@ -22,6 +22,7 @@ classDiagram
         }
         class MapRules {
             ~check(GridMap) GridMap$
+            ~toGrid(GridMap) Grid$
         }
         class StepRecorder {
             ~observer(SearchSide) SearchObserver
@@ -92,6 +93,18 @@ classDiagram
             +int row
             +int column
         }
+        class TerrainType {
+            <<enumeration>>
+            PAVEMENT
+            DIRT
+            BUSHES
+            THICK_BUSHES
+            MUD
+            SAND
+            +symbol() char
+            +cost() int
+            +fromSymbol(char symbol) TerrainType$
+        }
     }
 
     SearchController --> SearchService
@@ -101,6 +114,8 @@ classDiagram
     SearchService ..> SearchAlgorithm : chooses
     SearchService ..> BidirectionalSearch
     MapService ..> MapRules
+    MapRules ..> TerrainType
+    MapRules ..> Grid : creates
     MapService --> RandomGridGenerator
     MapService --> MazeGenerator
     StepRecorder ..> SearchObserver : creates one per side
