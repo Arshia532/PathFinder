@@ -1,4 +1,5 @@
 import styles from "./Legend.module.css";
+import { terrains } from "../../data/terrain";
 
 const entries = [
   { label: "Start", colour: styles.start },
@@ -29,16 +30,31 @@ type LegendProps = {
 export function Legend({ bidirectional }: LegendProps) {
   const shown = bidirectional ? bidirectionalEntries : entries;
   return (
-    <ul className={styles.legend}>
-      {shown.map((entry) => (
-        <li key={entry.label} className={styles.item}>
-          <span
-            className={`${styles.key} ${entry.colour}`}
-            aria-hidden="true"
-          />
-          {entry.label}
-        </li>
-      ))}
-    </ul>
+    <div className={styles.rows}>
+      <ul className={styles.legend}>
+        {shown.map((entry) => (
+          <li key={entry.label} className={styles.item}>
+            <span
+              className={`${styles.key} ${entry.colour}`}
+              aria-hidden="true"
+            />
+            {entry.label}
+          </li>
+        ))}
+      </ul>
+      <ul className={styles.legend} aria-label="Terrain effort compared with pavement">
+        {terrains.map((terrain) => (
+          <li key={terrain.symbol} className={styles.item}>
+            <span
+              className={`${styles.key} ${styles.terrainKey}`}
+              style={{ background: terrain.colour }}
+              aria-hidden="true"
+            />
+            {terrain.name}
+            <span className={styles.factor}>×{terrain.factor.toFixed(1)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

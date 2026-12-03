@@ -2,8 +2,8 @@
 
 Status: Implemented. `BidirectionalSearch` runs BFS, Dijkstra, or A* from both
 ends on the shared search loop, and `POST /api/search` serves
-`bidirectional: true`. DFS does not support it. Terrain costs in API requests
-are not implemented yet.
+`bidirectional: true`. DFS does not support it. Terrain costs reached API
+requests in [0010](0010-terrain-costs.md).
 
 ## Context
 

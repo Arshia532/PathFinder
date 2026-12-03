@@ -66,27 +66,37 @@ class MapControllerTest {
                 .exchange();
     }
 
-    private static final String MAP_WITH_DUPLICATE_WALL = """
+    private static final String MAP_WITH_TERRAIN = """
             {"width": 10, "height": 10,
                 "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
-                "walls": [{"row": 2, "column": 2}, {"row": 2, "column": 2}]}
-            """;
+                "cells": %s}
+            """.formatted(TestMaps.open(10, 10).set(2, 2, '#').set(3, 3, 's').json());
 
     @Test
-    void exportReturnsPrettyJsonWithoutDuplicates() {
-        MvcTestResult result = post("/api/maps/export", MAP_WITH_DUPLICATE_WALL);
+    void exportReturnsPrettyJsonWithTheCells() {
+        MvcTestResult result = post("/api/maps/export", MAP_WITH_TERRAIN);
 
         assertThat(result).hasStatusOk();
         assertThat(result).bodyText().contains("\n");
-        assertThat(result).bodyJson().extractingPath("$.walls").asArray().hasSize(1);
+        assertThat(result).bodyJson().extractingPath("$.cells").asArray().hasSize(10);
+        assertThat(result).bodyJson().extractingPath("$.cells[3]").isEqualTo("...s......");
     }
 
     @Test
     void importReturnsACheckedMap() {
-        MvcTestResult result = post("/api/maps/import", MAP_WITH_DUPLICATE_WALL);
+        MvcTestResult result = post("/api/maps/import", MAP_WITH_TERRAIN);
 
         assertThat(result).hasStatusOk();
-        assertThat(result).bodyJson().extractingPath("$.walls").asArray().hasSize(1);
+        assertThat(result).bodyJson().extractingPath("$.cells[2]").isEqualTo("..#.......");
+    }
+
+    @Test
+    void generatedMapsUseCells() {
+        MvcTestResult result = random("{\"width\": 12, \"height\": 10, \"seed\": 7}");
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.cells").asArray().hasSize(10);
+        assertThat(result).bodyJson().extractingPath("$.cells[0]").asString().hasSize(12);
     }
 
     @Test
@@ -98,12 +108,41 @@ class MapControllerTest {
     }
 
     @Test
+    void importRejectsAFileWithoutCells() {
+        String text = """
+                {"width": 10, "height": 10,
+                    "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
+                    "walls": [{"row": 2, "column": 2}]}
+                """;
+
+        MvcTestResult result = post("/api/maps/import", text);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.message").isEqualTo(MapService.NOT_A_MAP);
+    }
+
+    @Test
+    void importRejectsAnUnknownCell() {
+        String text = """
+                {"width": 10, "height": 10,
+                    "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
+                    "cells": %s}
+                """.formatted(TestMaps.open(10, 10).set(5, 4, 'g').json());
+
+        MvcTestResult result = post("/api/maps/import", text);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.message")
+                .isEqualTo("Unknown cell 'g' at (4, 5).");
+    }
+
+    @Test
     void importRejectsAWallOnTheStart() {
         String text = """
                 {"width": 10, "height": 10,
                     "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
-                    "walls": [{"row": 0, "column": 0}]}
-                """;
+                    "cells": %s}
+                """.formatted(TestMaps.open(10, 10).set(0, 0, '#').json());
 
         MvcTestResult result = post("/api/maps/import", text);
 

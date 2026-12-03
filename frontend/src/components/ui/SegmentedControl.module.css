@@ -6,6 +6,11 @@
   border-radius: var(--radius-control);
 }
 
+.track.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .segment {
   flex: 1 1 0;
   min-width: 0;

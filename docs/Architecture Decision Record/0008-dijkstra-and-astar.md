@@ -2,8 +2,10 @@
 
 Status: Implemented. `DijkstraSearch` and `AStarSearch` run on the shared search
 loop in `pathfinder.search`, and `POST /api/search` serves `"dijkstra"` and
-`"astar"`. Terrain costs in API requests and bidirectional search are not
-implemented yet.
+`"astar"`. Bidirectional search was added in
+[0009](0009-bidirectional-search.md). Terrain costs reached API requests in
+[0010](0010-terrain-costs.md), which also scales the A* estimate by the cheapest
+open terrain cost.
 
 ## Context
 

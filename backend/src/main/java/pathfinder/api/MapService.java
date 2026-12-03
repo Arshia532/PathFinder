@@ -9,6 +9,7 @@ import pathfinder.generation.MazeGenerator;
 import pathfinder.generation.RandomGridGenerator;
 import pathfinder.grid.Grid;
 import pathfinder.grid.Position;
+import pathfinder.grid.TerrainType;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,7 +29,7 @@ final class MapService {
     }
 
     /**
-     * Generates a random map with open start and end cells.
+     * Generates a random map of walls and pavement with open start and end cells.
      *
      * @param request the size and seed
      * @return the generated map
@@ -47,7 +48,8 @@ final class MapService {
     }
 
     /**
-     * Generates a maze, with start and end in opposite corners of its corridors.
+     * Generates a maze of walls and pavement, with start and end in opposite
+     * corners of its corridors.
      *
      * @param request the size and seed
      * @return the generated maze
@@ -60,16 +62,20 @@ final class MapService {
         return toMap(maze.grid(), maze.start(), maze.destination());
     }
 
-    // Lists the walls, leaving out the start and end so that both stay open.
+    // Writes the cells as rows of walls and pavement, leaving the start and end open.
     private static GridMap toMap(Grid grid, Position start, Position end) {
-        List<Position> walls = new ArrayList<>();
+        List<String> cells = new ArrayList<>(grid.rows());
+        StringBuilder row = new StringBuilder(grid.columns());
         for (int index = 0; index < grid.size(); index++) {
             Position cell = grid.positionAt(index);
-            if (grid.isBlocked(index) && !cell.equals(start) && !cell.equals(end)) {
-                walls.add(cell);
+            boolean wall = grid.isBlocked(index) && !cell.equals(start) && !cell.equals(end);
+            row.append(wall ? TerrainType.WALL_SYMBOL : TerrainType.PAVEMENT.symbol());
+            if (row.length() == grid.columns()) {
+                cells.add(row.toString());
+                row.setLength(0);
             }
         }
-        return new GridMap(grid.columns(), grid.rows(), start, end, walls);
+        return new GridMap(grid.columns(), grid.rows(), start, end, cells);
     }
 
     /**
@@ -84,7 +90,7 @@ final class MapService {
     }
 
     /**
-     * Reads a map file. Unknown fields are ignored and duplicate walls removed.
+     * Reads a map file. Unknown fields are ignored.
      *
      * @param text the file's contents
      * @return the checked map
@@ -100,7 +106,8 @@ final class MapService {
         } catch (JacksonException exception) {
             throw new InvalidRequestException(NOT_A_MAP);
         }
-        if (map == null) {
+        // A file without cells, such as one saved before terrain was added, is not a map
+        if (map == null || map.cells().isEmpty()) {
             throw new InvalidRequestException(NOT_A_MAP);
         }
         return MapRules.check(map);

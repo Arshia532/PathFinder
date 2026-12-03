@@ -7,7 +7,7 @@ search packages are plain Java; only `pathfinder.api` and the
 
 | Package                 | Contents                                       | Design record                                                                                                                                                       |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pathfinder.grid`       | `Grid` and `Position`: the immutable map model | [0001](../docs/Architecture%20Decision%20Record/0001-grid-foundation.md), [0003](../docs/Architecture%20Decision%20Record/0003-terrain-limits-and-grid-equality.md) |
+| `pathfinder.grid`       | `Grid` and `Position`: the immutable map model; `TerrainType`: ground types and their costs | [0001](../docs/Architecture%20Decision%20Record/0001-grid-foundation.md), [0003](../docs/Architecture%20Decision%20Record/0003-terrain-limits-and-grid-equality.md), [0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md) |
 | `pathfinder.generation` | `RandomGridGenerator` and `MazeGenerator`: seeded random walls and mazes | [0005](../docs/Architecture%20Decision%20Record/0005-seeded-random-generation.md), [0007](../docs/Architecture%20Decision%20Record/0007-seeded-maze-generation.md) |
 | `pathfinder.search`     | The shared search loop, BFS, DFS, Dijkstra, A\*, and bidirectional search | [0004](../docs/Architecture%20Decision%20Record/0004-shared-search-engine.md), [0008](../docs/Architecture%20Decision%20Record/0008-dijkstra-and-astar.md), [0009](../docs/Architecture%20Decision%20Record/0009-bidirectional-search.md) |
 | `pathfinder.api`        | Spring Boot endpoints for search and maps      | [0006](../docs/Architecture%20Decision%20Record/0006-http-api.md)                                                                                                   |
@@ -16,7 +16,7 @@ Sources are in `src/main/java/`, and each package has matching tests in
 `src/test/java/`. The build is described in
 [ADR 0002](../docs/Architecture%20Decision%20Record/0002-maven-build.md).
 
-Not yet implemented: terrain costs in API requests.
+Not yet implemented: height (slopes).
 How to start the server is described in [How to run](../docs/how-to-run.md).
 
 ## Grid model
@@ -126,6 +126,35 @@ Both arrays are in row-major order and must contain `rowCount * columnCount`
 entries. Reuse one neighbor buffer within a search, and give each concurrent
 search its own.
 
+## Terrain
+
+`TerrainType` lists the ground a cell can have. Costs are ten times the terrain
+factors `η` of the Pandolf load-carriage equation (Pandolf, Givoni and Goldman,
+1977; Soule and Goldman, 1972), which measure the energy of walking on that
+ground relative to pavement. Ten cost points are one step on pavement.
+
+| Terrain      | Pandolf's name | Symbol | `η` | Cost |
+| ------------ | -------------- | ------ | --- | ---- |
+| Pavement     | Blacktop road  | `.`    | 1.0 | 10   |
+| Dirt         | Dirt road      | `d`    | 1.1 | 11   |
+| Bushes       | Light brush    | `b`    | 1.2 | 12   |
+| Thick bushes | Heavy brush    | `t`    | 1.5 | 15   |
+| Mud          | Swampy bog     | `m`    | 1.8 | 18   |
+| Sand         | Loose sand     | `s`    | 2.1 | 21   |
+
+Maps in API requests and saved files store walls and terrain in one `cells`
+layer: one string per row, one character per cell, `#` for a wall or a terrain
+symbol.
+
+```json
+"cells": ["..#..", ".mmt.", "#...."]
+```
+
+The API checks every row and character, then builds a `Grid` whose cost limit
+is `TerrainType.MAX_COST` (21). `Grid` itself stays general and only knows
+costs. The design is recorded in
+[ADR 0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md).
+
 ## Random generation
 
 `RandomGridGenerator` creates a grid of random walls from a seed:
@@ -142,7 +171,8 @@ Every cell has terrain cost `1`.
 The generator does not choose endpoints and does not guarantee that a route
 exists. It may place a wall where the start or destination goes; the API keeps those
 cells open (see
-[ADR 0006](../docs/Architecture%20Decision%20Record/0006-http-api.md)).
+[ADR 0006](../docs/Architecture%20Decision%20Record/0006-http-api.md)) and
+returns every open cell as pavement.
 
 The design is recorded in
 [ADR 0005](../docs/Architecture%20Decision%20Record/0005-seeded-random-generation.md).
@@ -161,7 +191,7 @@ maze.destination();   // (19, 29)
 
 Every open cell is reachable, with exactly one route between any two of them.
 The same rows, columns, and seed always produce the same maze. Every cell has
-terrain cost `1`.
+terrain cost `1`; the API returns every open cell as pavement.
 
 The design is recorded in
 [ADR 0007](../docs/Architecture%20Decision%20Record/0007-seeded-maze-generation.md).
@@ -250,10 +280,11 @@ and Dijkstra expands the same cells as BFS.
 
 **A\*** uses the same min-heap and route-replacement rule as Dijkstra, but
 orders cells by `f(n) = g(n) + h(n)`, where `h(n)` is the Manhattan distance
-`|r1 - r2| + |c1 - c2|` to the goal multiplied by `1` (the minimum terrain
-cost). Because orthogonal movement takes at least that many steps and each step
-costs at least `1`, `h(n)` never overestimates the true remaining cost and
-changes by at most `1` per move. Every expanded cell's cost is therefore final,
+`|r1 - r2| + |c1 - c2|` to the goal multiplied by the cheapest terrain cost of
+any open cell, found with one scan of the grid per search. Because orthogonal
+movement takes at least that many steps and each step costs at least that much,
+`h(n)` never overestimates the true remaining cost and changes by no more than
+the cost of the cell entered. Every expanded cell's cost is therefore final,
 and A\* finds a lowest-cost path while expanding only cells that can beat or tie
 the optimal cost. Equal-`f` ties prefer the cell with the larger `g(n)` (smaller
 remaining `h(n)`), pulling the search toward the goal on uniform terrain.
@@ -299,8 +330,9 @@ SearchResult result = new BidirectionalSearch(new DijkstraSearch())
   at least the best meeting cost. A\* stops when the larger of its two frontier
   priorities reaches it, because each priority already includes an estimate of
   the remaining cost. Dijkstra and A\* therefore still return a lowest-cost
-  path, and BFS returns a path with the fewest moves when every cell costs the
-  same.
+  path, and BFS returns a path with the fewest moves only when every cell costs
+  the same; on mixed terrain its meeting cell, chosen by cost, may give a longer
+  path.
 - **DFS** opts out through `supportsBidirectional()`: its two sides would meet
   at an arbitrary cell. `new BidirectionalSearch(new DepthFirstSearch())` throws
   `IllegalArgumentException` with `BidirectionalSearch.UNSUPPORTED_MESSAGE`.
@@ -354,8 +386,30 @@ takes one observer per side, and these rules hold for each side.
 - Identical traversable endpoints succeed with a one-cell path, zero moves, and
   zero cost.
 - An unreachable destination is a normal result, not an error: `found()` is
-  `false` and the path is empty. The UI should explain that the destination
-  cannot be reached on that map.
+  `false` and the path is empty. The frontend then shows that the end cannot be
+  reached.
+
+## HTTP API
+
+`pathfinder.api` serves the frontend. The server keeps nothing between
+requests: each search request carries the whole map.
+
+| Endpoint                 | Does                                                        |
+| ------------------------ | ----------------------------------------------------------- |
+| `POST /api/search`       | Runs one search and returns every step, the path, and stats |
+| `POST /api/maps/random`  | Generates a random map from a size and seed                 |
+| `POST /api/maps/maze`    | Generates a maze from a size and seed                       |
+| `POST /api/maps/export`  | Checks a map and returns it as a map file                   |
+| `POST /api/maps/import`  | Reads a map file and returns the checked map                |
+
+Maps use the `cells` format described under [Terrain](#terrain). `MapRules`
+checks every map: sides from 10 to 50 cells, one row per line of `cells` with
+one character per cell, known symbols only, and open start and end cells.
+Invalid input returns `400` with `{ "message": "..." }`. The stats report
+`pathCost` as the raw sum of cell costs, so 10 points are one step on pavement.
+The design is recorded in
+[ADR 0006](../docs/Architecture%20Decision%20Record/0006-http-api.md) and
+[ADR 0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md).
 
 ## Build and verification
 
@@ -419,8 +473,8 @@ current terminal and does not change the system-wide Java default.
 
 Each package has its own tests under `src/test/java/pathfinder/`:
 
-- `grid/`: coordinates, neighbors, walls, terrain limits, equality, and input
-  validation.
+- `grid/`: coordinates, neighbors, walls, terrain limits, terrain types,
+  equality, and input validation.
 - `generation/`: reproducibility from a seed, extreme probabilities, maze
   connectivity and shape, and input validation.
 - `search/`: the shared search rules, run against every algorithm, plus BFS,

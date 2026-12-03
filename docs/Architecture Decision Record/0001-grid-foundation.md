@@ -3,7 +3,11 @@
 Status: Implemented grid foundation with four-direction movement, zero-based
 coordinates, positive integer terrain costs paid on entry, and no initial cost
 for the starting cell. The build targets JDK 26 and Maven 3.9.9 and is verified;
-see [0002](0002-maven-build.md). Remaining product decisions are listed below.
+see [0002](0002-maven-build.md). The open decisions listed below were settled
+later: grids are 10 to 50 cells per side ([0006](0006-http-api.md)), terrain
+types come from the Pandolf equation ([0010](0010-terrain-costs.md)), the
+frontend keeps the cells that still fit when a map is resized, and it tells the
+user when the destination cannot be reached.
 
 ## Context
 

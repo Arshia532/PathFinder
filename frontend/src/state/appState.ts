@@ -1,7 +1,9 @@
 import type { AlgorithmId, Cell, GridMap } from "../api/types";
 import { GRID_MAX_SIZE, GRID_MIN_SIZE } from "../data/gridPresets";
+import { PAVEMENT, WALL, type TerrainSymbol } from "../data/terrain";
 
-export type Tool = 'start' | 'end' | 'wall' | 'erase'
+/** Map tools, or a terrain symbol to paint that ground. Erase turns a cell back into pavement. */
+export type Tool = 'start' | 'end' | 'wall' | 'erase' | TerrainSymbol
 
 export type AppState = {
     map: GridMap
@@ -34,7 +36,7 @@ export function createMap(width: number, height: number): GridMap {
         height,
         start: {row: height - 6, column: 3},
         end: {row: 5, column: width - 4},
-        walls: [],
+        cells: Array.from({ length: height }, () => PAVEMENT.repeat(width)),
     }
 }
 
@@ -86,41 +88,58 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }   
 }
 
+function symbolAt(map: GridMap, cell: Cell) {
+    return map.cells[cell.row][cell.column]
+}
+
 function isWall(map: GridMap, cell: Cell) {
-    return map.walls.some((wall) => sameCell(wall, cell))
+    return symbolAt(map, cell) === WALL
 }
 
 function sameCell(a: Cell, b: Cell) {
     return a.row === b.row && a.column === b.column
 }
 
+/** Returns the map with one cell changed, or the same map if it already had that symbol. */
+function setSymbol(map: GridMap, cell: Cell, symbol: string): GridMap {
+    const row = map.cells[cell.row]
+    if (row[cell.column] === symbol) return map
+    const cells = [...map.cells]
+    cells[cell.row] = row.slice(0, cell.column) + symbol + row.slice(cell.column + 1)
+    return {...map, cells}
+}
+
 function paintCell(map: GridMap, tool: Tool, cell: Cell): GridMap {
     const isStart = sameCell(cell, map.start)
     const isEnd = sameCell(cell, map.end)
-    const cellIsWall = isWall(map, cell)
-    const wallsWithoutCell = map.walls.filter((wall) => !sameCell(wall, cell))
 
     switch (tool) {
         case 'start':
             if (isStart || isEnd) return map
-            return {...map, start: cell, walls: wallsWithoutCell}
+            return {...openCell(map, cell), start: cell}
         case 'end':
             if (isEnd || isStart) return map
-            return {...map, end: cell, walls: wallsWithoutCell}
+            return {...openCell(map, cell), end: cell}
         case 'wall':
-            if (isStart || isEnd || cellIsWall) return map
-            return {...map, walls: [...map.walls, cell]}
+            if (isStart || isEnd) return map
+            return setSymbol(map, cell, WALL)
         case 'erase':
-            if (!cellIsWall) return map
-            return {...map, walls: wallsWithoutCell}
+            return setSymbol(map, cell, PAVEMENT)
+        default:
+            return setSymbol(map, cell, tool)
     }
+}
+
+/** Turns a wall into pavement, so an endpoint can stand there. Ground is kept. */
+function openCell(map: GridMap, cell: Cell): GridMap {
+    return isWall(map, cell) ? setSymbol(map, cell, PAVEMENT) : map
 }
 
 function clampSize(size: number) {
     return Math.max(GRID_MIN_SIZE, Math.min(GRID_MAX_SIZE, Math.round(size)))
 }
 
-/** Keeps walls that still fit. Endpoints outside the new size move to the nearest edge cell. */
+/** Keeps the cells that still fit; new cells are pavement. Endpoints outside the new size move to the nearest edge cell. */
 function resizeMap(map: GridMap, width: number, height: number): GridMap {
     const clamp = (cell: Cell): Cell => ({
         row: Math.min(cell.row, height - 1),
@@ -130,8 +149,8 @@ function resizeMap(map: GridMap, width: number, height: number): GridMap {
     const end = clamp(map.end)
     if (sameCell(start, end)) return createMap(width, height)
 
-    const walls = map.walls.filter((wall) =>
-        wall.row < height && wall.column < width && !sameCell(wall, start) && !sameCell(wall, end),
+    const cells = Array.from({ length: height }, (_, row) =>
+        (map.cells[row] ?? '').slice(0, width).padEnd(width, PAVEMENT),
     )
-    return {width, height, start, end, walls}
+    return openCell(openCell({width, height, start, end, cells}, start), end)
 }
