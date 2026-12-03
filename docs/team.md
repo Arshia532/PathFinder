@@ -21,7 +21,7 @@ Add each pull request when it is merged, with the member who reviewed it.
 | Nov 24 | Maze generator and maze endpoint | Gleb Gulid | #6 | TODO |
 | Nov 25 | Dijkstra and A* | Arshia Azarbad | #7 | TODO |
 | Nov 28–30 | Bidirectional search and Generate Maze button | Arshia Farvard | #8 | TODO |
-| Nov 30 | Project documentation | Arshia Farvard | TODO | TODO |
+| Nov 30–Dec 1 | Project documentation | Arshia Farvard | TODO | TODO |
 
 ## Phases
 

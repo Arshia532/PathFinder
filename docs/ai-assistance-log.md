@@ -5,8 +5,7 @@ A member who used none writes "None".
 
 | Member | Tool | What it was used for | How we checked it |
 |---|---|---|---|
-| Arshia Farvard | Claude (Anthropic) | Reviewed the project against the course requirements; drafted the documents in `docs/` (Nov 29–30) | TODO |
-| Arshia Farvard | TODO | TODO: earlier coding help, and for which features | TODO |
+| Arshia Farvard | Claude (Anthropic) | • Reviewed the project and helped with the documentation (Nov 29–Dec 1)<br>• Earlier coding help (TODO: which features) | TODO |
 | Arshia Azarbad | TODO | TODO | TODO |
 | Gleb Gulid | TODO | TODO | TODO |
 | Parneet Kreer | TODO | TODO | TODO |
