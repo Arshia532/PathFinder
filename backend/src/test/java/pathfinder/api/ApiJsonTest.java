@@ -21,7 +21,7 @@ class ApiJsonTest {
         String body = """
                 {"width": 10, "height": 10,
                     "start": {"row": 4, "column": 1}, "end": {"row": 4, "column": 8},
-                    "walls": [{"row": 3, "column": 5}],
+                    "cells": ["..........", ".....#...."],
                     "algorithm": "astar", "bidirectional": false}
                 """;
 
@@ -29,19 +29,19 @@ class ApiJsonTest {
 
         assertEquals(10, request.width());
         assertEquals(new Position(4, 1), request.start());
-        assertEquals(List.of(new Position(3, 5)), request.walls());
+        assertEquals(List.of("..........", ".....#...."), request.cells());
         assertEquals(AlgorithmId.ASTAR, request.algorithm());
     }
 
     @Test
-    void missingWallsBecomeAnEmptyList() {
+    void missingCellsBecomeAnEmptyList() {
         String body = """
                 {"width": 10, "height": 10,
                     "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
                     "algorithm": "bfs", "bidirectional": false}
                 """;
 
-        assertEquals(List.of(), json.readValue(body, SearchRequest.class).walls());
+        assertEquals(List.of(), json.readValue(body, SearchRequest.class).cells());
     }
 
     @Test

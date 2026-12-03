@@ -1,7 +1,9 @@
 # 0004: Shared search engine, BFS, and DFS
 
 Status: Implemented. Breadth-first and depth-first search run on one shared
-search loop. Dijkstra, A*, and bidirectional search are planned, not implemented.
+search loop. Dijkstra and A* were added on the same loop in
+[0008](0008-dijkstra-and-astar.md), and bidirectional search in
+[0009](0009-bidirectional-search.md).
 
 Update (November 30, 2026): Dijkstra and A* were added in
 [0008](0008-dijkstra-and-astar.md). Bidirectional search was added in

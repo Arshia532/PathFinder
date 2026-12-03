@@ -1,4 +1,5 @@
 import type { Cell, GridMap, SearchRequest, SearchResponse, SearchStep } from './types'
+import { WALL, terrainCost } from '../data/terrain'
 
 const MOCK_DELAY_MS = 150
 
@@ -27,13 +28,13 @@ export function mockSearch(request: SearchRequest, signal?: AbortSignal): Promis
     })
 }
 
-function runBfs ({width, height, start, end, walls}: SearchRequest): SearchResponse {
+function runBfs ({width, height, start, end, cells}: SearchRequest): SearchResponse {
     const cellCount = width * height;
     const indexOf = (cell: Cell) => cell.row * width + cell.column
     const cellAt = (index: number): Cell => ({ row: Math.floor(index / width), column: index % width})
 
-    const blocked = new Array<boolean>(cellCount).fill(false)
-    for (const wall of walls) blocked[indexOf(wall)] = true
+    const symbols = cells.join('')
+    const blocked = Array.from(symbols, (symbol) => symbol === WALL)
 
     const startIndex = indexOf(start)
     const endIndex = indexOf(end)
@@ -88,15 +89,17 @@ function runBfs ({width, height, start, end, walls}: SearchRequest): SearchRespo
             for (let i = endIndex; i !== -1; i = parent[i]) path.push(cellAt(i))
             path.reverse()
             const moves = path.length - 1
-            return {found: true, steps, path, stats: {visited: steps.length, pathLength: moves, pathCost: moves}}
+            // The start is free; every later cell costs its terrain on entry
+            const cost = path.slice(1).reduce((sum, cell) => sum + terrainCost(symbols[indexOf(cell)]), 0)
+            return {found: true, steps, path, stats: {visited: steps.length, pathLength: moves, pathCost: cost}}
         }
     }
     return {found: false, steps, path: [], stats: {visited: steps.length, pathLength: null, pathCost: null}}
 }
 
 export function mockExportMap(map: GridMap): Promise<string> {
-    const { width, height, start, end, walls } = map
-    return Promise.resolve(JSON.stringify({ width, height, start, end, walls }, null, 2))
+    const { width, height, start, end, cells } = map
+    return Promise.resolve(JSON.stringify({ width, height, start, end, cells }, null, 2))
 }
 
 export function mockImportMap(text: string): Promise<GridMap> {

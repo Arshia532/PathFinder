@@ -126,9 +126,9 @@ To work on the frontend alone, start it with this instead of `npm run dev`:
 npm run dev:mock
 ```
 
-The console then says `PathFinder API: mock`. Search uses a built-in BFS, and
-Save and Load work without the backend's map checks. Generate Random and
-Generate Maze need the backend.
+The console then says `PathFinder API: mock`. Search uses a built-in BFS
+for every algorithm, and Save and Load work without the backend's map checks.
+Generate Random and Generate Maze need the backend.
 
 ## Running the tests
 
@@ -157,6 +157,7 @@ npm run build
 | `npm error enoent Could not read package.json` | The terminal is in the repository root, not `frontend` | `cd frontend`, then run the command again. The name in brackets in Git Bash is the branch, not the folder. |
 | Red box: "The server isn't responding … Is the backend running?" (502 in the Network tab) | The backend is not running | Start it (step 3) and wait for "Started PathFinderApplication" |
 | Red box: "Request failed (404)." | The backend is running an older build | Stop it with Ctrl+C and start it again |
+| Red box: "This file isn't a valid PathFinder map." when loading a map | The file is not a map, or it was saved before terrain was added (it has `walls` instead of `cells`) | Load a map saved by the current version |
 | `Port 8080 was already in use` | Another program (or an old server) uses port 8080 | Close the other server, or find it with `netstat -ano \| findstr :8080` and end that process |
 | `verify.ps1 cannot be loaded because running scripts is disabled` | Windows blocks PowerShell scripts by default | Run `.\mvnw.cmd -B verify` from `backend` instead |
 | `Unresolved compilation problem` in a Maven run | Leftover classes compiled by the editor | Run `.\mvnw.cmd -B clean verify` |
@@ -165,10 +166,13 @@ npm run build
 ## API endpoints (for reference)
 
 All endpoints take and return JSON. Errors return `{ "message": "..." }` with status 400 or 500.
+A map is `width`, `height`, `start`, `end` and `cells`: one string per row, with `#` for a wall
+and a terrain symbol for every other cell (see
+[ADR 0010](Architecture%20Decision%20Record/0010-terrain-costs.md)).
 
 | Endpoint | Body | Returns |
 |---|---|---|
-| `POST /api/search` | Map + `algorithm` + `bidirectional` | Steps, path and stats |
+| `POST /api/search` | Map + `algorithm` + `bidirectional` | Steps, path and stats (`pathCost` is in tenths of a pavement step) |
 | `POST /api/maps/random` | `width`, `height`, `seed` | A generated map |
 | `POST /api/maps/maze` | `width`, `height`, `seed` | A generated maze |
 | `POST /api/maps/export` | A map | The map file contents |

@@ -10,7 +10,7 @@ type TabOption = {
 
 const tabOptions: TabOption[] = [
     { id: 'map', label: 'Map', dotColor: 'var(--color-dot-map)' },
-    { id: 'terrain', label: 'Terrain', dotColor: 'var(--color-dot-terrain)', locked: true },
+    { id: 'terrain', label: 'Terrain', dotColor: 'var(--color-dot-terrain)' },
 ]
 
 type ControlsTabsProps = {

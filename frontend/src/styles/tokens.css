@@ -86,11 +86,12 @@
   --color-card-dark: #6F655D;
   --color-card-dark-soft: #F1EADD; /* secondary text on the card */
 
-  /* ── Terrain (placeholder, disabled for now) ────────────── */
-  --color-terrain-grass: #B7CF9A;
-  --color-terrain-mud: #C9A47E;
-  --color-terrain-stone: #AFA9A2;
-  --color-terrain-pavement: #8F8A85;
+  /* ── Terrain (pavement is --color-cell-empty) ───────────── */
+  --color-terrain-dirt: #DCC7A6;
+  --color-terrain-bushes: #C7D7A4;
+  --color-terrain-thick-bushes: #98AD72;
+  --color-terrain-mud: #8E8A68;
+  --color-terrain-sand: #EFDB98;
 
   /* ── Radii ──────────────────────────────────────────────── */
   --radius-cell: 3px;

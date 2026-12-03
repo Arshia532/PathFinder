@@ -9,13 +9,17 @@ export type AlgorithmId = 'bfs' | 'dfs' | 'astar' | 'dijkstra'
 /** Which search produced a step. Always 'forward' unless bidirectional is on. */
 export type SearchSide = 'forward' | 'backward'
 
-/** The editable map. Also the shape of a saved map file. */
+/**
+ * The editable map. Also the shape of a saved map file.
+ * `cells` has one string per row, one character per cell: '#' for a wall,
+ * or a terrain symbol from data/terrain.ts ('.' is pavement).
+ */
 export type GridMap = {
     width: number
     height: number
     start: Cell
     end: Cell
-    walls: Cell[] 
+    cells: string[]
 }
 
 /** POST /api/search body: the whole map plus the search settings. */
@@ -34,7 +38,7 @@ export type SearchStep = {
 export type SearchStats = {
     visited: number //steps.length
     pathLength: number | null //path.length - 1
-    pathCost: number | null //sum of entry costs, its equal to pathLength until we do terrain costs
+    pathCost: number | null //sum of entry costs; 10 points are one step on pavement
 }
 
 export type SearchResponse = {

@@ -1,11 +1,8 @@
 package pathfinder.api;
 
-import java.util.Arrays;
-
 import org.springframework.stereotype.Service;
 
 import pathfinder.grid.Grid;
-import pathfinder.grid.Position;
 import pathfinder.search.AStarSearch;
 import pathfinder.search.BidirectionalSearch;
 import pathfinder.search.BreadthFirstSearch;
@@ -36,13 +33,13 @@ final class SearchService {
             throw new InvalidRequestException("Choose an algorithm.");
         }
         GridMap map = MapRules.check(new GridMap(
-                request.width(), request.height(), request.start(), request.end(), request.walls()));
+                request.width(), request.height(), request.start(), request.end(), request.cells()));
         SearchAlgorithm algorithm = algorithmFor(request.algorithm());
         if (request.bidirectional() && !BidirectionalSearch.supports(algorithm)) {
             throw new InvalidRequestException(BIDIRECTIONAL_DFS_MESSAGE);
         }
 
-        Grid grid = toGrid(map);
+        Grid grid = MapRules.toGrid(map);
         StepRecorder recorder = new StepRecorder(grid);
         SearchResult result;
         if (request.bidirectional()) {
@@ -68,16 +65,5 @@ final class SearchService {
             case ASTAR -> new AStarSearch();
             case DIJKSTRA -> new DijkstraSearch();
         };
-    }
-
-    private static Grid toGrid(GridMap map) {
-        int cellCount = map.width() * map.height();
-        boolean[] blocked = new boolean[cellCount];
-        for (Position wall : map.walls()) {
-            blocked[wall.row() * map.width() + wall.column()] = true;
-        }
-        int[] costs = new int[cellCount];
-        Arrays.fill(costs, 1);
-        return new Grid(map.height(), map.width(), blocked, costs);
     }
 }

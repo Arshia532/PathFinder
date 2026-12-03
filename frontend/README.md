@@ -48,7 +48,7 @@ src/
 │   ├── mockApi.ts        Mock search for working without the backend
 │   └── api.ts            Picks mock or real (VITE_API_MODE)
 ├── state/
-│   ├── appState.ts       Reducer: map, tool, algorithm, seed, errors
+│   ├── appState.ts       Reducer: map, tool or terrain brush, algorithm, seed, errors
 │   └── searchView.ts     Replays search steps into grid marks, stats and messages
 ├── hooks/
 │   ├── useSearch.ts      Re-runs the search after edits; cancels stale requests
@@ -60,11 +60,12 @@ src/
 │   └── global.css        Reset and page-wide defaults
 ├── data/
 │   ├── algorithms.ts     Algorithm names and descriptions
-│   └── gridPresets.ts    Grid-size presets and limits
+│   ├── gridPresets.ts    Grid-size presets and limits
+│   └── terrain.ts        Terrain names, symbols, costs and colours
 └── components/
     ├── Header/           Title, logo, Load/Save map
     ├── Logo/             2×2 brand mark
-    ├── GridPanel/        Grid, legend and frame
+    ├── GridPanel/        Grid, legend (with terrain factors) and frame
     ├── StatCards/        Run statistics
     ├── ControlsPanel/    Controls panel, one folder per section
     │   ├── MapSection/
@@ -85,21 +86,35 @@ src/
 - **Fonts:** Bricolage Grotesque (display), Instrument Sans (UI) and
   JetBrains Mono (seeds and coordinates), loaded from Google Fonts.
 
+## Maps and terrain
+
+A map stores its cells as one string per row (`GridMap.cells` in
+`src/api/types.ts`): `#` is a wall and every other character is a terrain
+symbol from `src/data/terrain.ts`, which mirrors `TerrainType` in the backend.
+The Terrain tab paints pavement, dirt, bushes, thick bushes, mud and sand.
+Their costs come from the Pandolf equation (see
+`docs/Architecture Decision Record/0010-terrain-costs.md`). The app shows a
+path's cost as effort in pavement steps (`pathCost / 10`). Search marks are
+tinted over the ground, so terrain stays visible during playback.
+
 ## Running against the backend
 
 `npm run dev` uses the Spring Boot backend: start it first on port 8080 (see
 `docs/how-to-run.md`). Vite forwards `/api` requests to `localhost:8080`.
-To work without the backend, run `npm run dev:mock` instead.
+To work without the backend, run `npm run dev:mock` instead. The mock runs BFS
+for every algorithm (adding up terrain costs along the path); Save and Load
+work without checks; random maps and mazes need the backend.
 
 ## Status
 
 - [x] Static layout matching the design
 - [x] State, event handlers and TypeScript domain types
 - [x] Search playback and path animation
-- [x] Connected to Spring Boot: search and random maps
+- [x] Connected to Spring Boot: search, random maps and mazes
 - [x] Save and load through Spring Boot
-- [x] A*, Dijkstra and bidirectional search (backend)
-- [x] Generate Maze button
+- [x] BFS, DFS, A*, Dijkstra and bidirectional search
+- [x] Terrain painting with Pandolf costs and effort in pavement steps
+- [ ] Height (slopes)
 
 ## Toolchain notes
 

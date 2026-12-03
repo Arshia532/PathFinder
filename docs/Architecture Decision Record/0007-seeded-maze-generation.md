@@ -1,7 +1,8 @@
 # 0007: Seeded maze generation
 
 Status: Implemented. `MazeGenerator` creates a maze from a seed, and
-`POST /api/maps/maze` returns one. The frontend does not request mazes yet.
+`POST /api/maps/maze` returns one. The frontend's Generate Maze button requests
+it (added with [0009](0009-bidirectional-search.md)).
 
 Update (November 30, 2026): the frontend's Generate Maze button now calls
 `POST /api/maps/maze`.

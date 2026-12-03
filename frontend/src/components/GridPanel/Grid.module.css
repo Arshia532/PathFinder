@@ -12,8 +12,11 @@
 }
 
 .cell {
+  --ground: var(--color-cell-empty);
+  --tint: 100%; /* how much a search mark covers the ground */
+
   aspect-ratio: 1;
-  background: var(--color-cell-empty);
+  background: var(--ground);
   border-radius: var(--radius-cell);
   cursor: pointer;
 }
@@ -22,10 +25,17 @@
 .end   { background: var(--color-cell-end); }
 .wall  { background: var(--color-cell-wall); }
 
-.visited  { background: var(--color-cell-visited); }
-.frontier { background: var(--color-cell-frontier); }
-.visitedBackward  { background: var(--color-cell-visited-backward); }
-.frontierBackward { background: var(--color-cell-frontier-backward); }
+/* Terrain: pavement is the plain cell; other ground shows through search marks */
+.dirt       { --ground: var(--color-terrain-dirt);        --tint: 60%; }
+.bushes     { --ground: var(--color-terrain-bushes);       --tint: 60%; }
+.thickBushes { --ground: var(--color-terrain-thick-bushes); --tint: 60%; }
+.mud        { --ground: var(--color-terrain-mud);          --tint: 60%; }
+.sand       { --ground: var(--color-terrain-sand);        --tint: 60%; }
+
+.visited  { background: color-mix(in srgb, var(--color-cell-visited) var(--tint), var(--ground)); }
+.frontier { background: color-mix(in srgb, var(--color-cell-frontier) var(--tint), var(--ground)); }
+.visitedBackward  { background: color-mix(in srgb, var(--color-cell-visited-backward) var(--tint), var(--ground)); }
+.frontierBackward { background: color-mix(in srgb, var(--color-cell-frontier-backward) var(--tint), var(--ground)); }
 .current  { background: var(--color-cell-current); }
 .path     { background: var(--color-cell-path); }
 

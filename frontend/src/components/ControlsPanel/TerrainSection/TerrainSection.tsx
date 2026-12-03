@@ -3,21 +3,27 @@ import { Tag } from '../../ui/Tag'
 
 import { Field } from "../../ui/Field";
 import { SegmentedControl, type SegmentOption } from "../../ui/SegmentedControl";
+import { terrains, type TerrainSymbol } from '../../../data/terrain';
+import type { Tool } from '../../../state/appState';
 
 import styles from './TerrainSection.module.css'
 
-const terrainOptions: SegmentOption[] = [
-    { value: 'grass', label: 'Grass', keyColor: 'var(--color-terrain-grass)' },
-    { value: 'mud', label: 'Mud', keyColor: 'var(--color-terrain-mud)' },
-    { value: 'stone', label: 'Stone', keyColor: 'var(--color-terrain-stone)' },
-    { value: 'pavement', label: 'Pavement', keyColor: 'var(--color-terrain-pavement)' },
-]
+const terrainOptions: SegmentOption<TerrainSymbol>[] = terrains.map((terrain) => ({
+    value: terrain.symbol,
+    label: terrain.name,
+    keyColor: terrain.colour,
+    keyOutline: terrain.symbol === '.',
+}))
 
 type TerrainSectionProps = {
     hidden?: boolean
+    tool: Tool
+    onToolChange: (tool: Tool) => void
 }
 
-export function TerrainSection({ hidden }: TerrainSectionProps) {
+export function TerrainSection({ hidden, tool, onToolChange }: TerrainSectionProps) {
+    const selected = terrainOptions.find((option) => option.value === tool)?.value
+
     return (
         <section
             id="panel-terrain"
@@ -26,23 +32,34 @@ export function TerrainSection({ hidden }: TerrainSectionProps) {
             aria-labelledby="tab-terrain"
             hidden={hidden}
         >
-            <div className={styles.intro}>
-                <p className={styles.lead}>Paint cells with different ground and height.</p>
-                <Tag>
-                    <LockIcon size={12} strokeWidth={2.2} />
-                    Coming soon
-                </Tag>
-            </div>
+            <p className={styles.lead}>Paint cells with different ground.</p>
 
-            <fieldset className={styles.locked} disabled aria-describedby="terrain-note">
-                <legend className="visually-hidden">Terrain settings, not available yet</legend>
-                <Field label="Type" labelId="terrain-type-label">
-                    <SegmentedControl options={terrainOptions} labelId="terrain-type-label" />
-                </Field>
+            <Field label="Type" labelId="terrain-type-label">
+                <SegmentedControl
+                    options={terrainOptions}
+                    selected={selected}
+                    onSelect={onToolChange}
+                    labelId="terrain-type-label"
+                    layout="grid"
+                />
+            </Field>
+
+            <p className={styles.note}>
+                Entering a cell costs its terrain factor (Pandolf): sand takes 2.1 times the
+                effort of pavement. BFS and DFS ignore terrain.
+            </p>
+
+            <fieldset className={styles.locked} disabled>
+                <legend className="visually-hidden">Height, not available yet</legend>
                 <Field
                     label="Height"
                     htmlFor="terrain-height"
-                    trailing={<span className={styles.value}>0</span>}
+                    trailing={
+                        <Tag>
+                            <LockIcon size={12} strokeWidth={2.2} />
+                            Coming soon
+                        </Tag>
+                    }
                 >
                     <input
                         id="terrain-height"
@@ -58,10 +75,6 @@ export function TerrainSection({ hidden }: TerrainSectionProps) {
                     </div>
                 </Field>
             </fieldset>
-
-            <p id="terrain-note" className={styles.note}>
-                Weighted cells: moving costs more on rough ground and slopes.
-            </p>
         </section>
     )
 }

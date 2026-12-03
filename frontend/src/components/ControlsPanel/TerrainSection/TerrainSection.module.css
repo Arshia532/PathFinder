@@ -21,11 +21,6 @@
   opacity: 0.5;
 }
 
-.value {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
 .slider {
   width: 100%;
   height: 6px;
@@ -64,13 +59,6 @@
   justify-content: space-between;
   font-size: 11.5px;
   color: var(--color-ink-subtle);
-}
-
-.intro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .lead{

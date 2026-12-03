@@ -1,10 +1,8 @@
 package pathfinder.api;
 
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-
+import pathfinder.grid.Grid;
 import pathfinder.grid.Position;
+import pathfinder.grid.TerrainType;
 import pathfinder.search.SearchAlgorithm;
 
 /** The rules every map must follow; shared by the search and map endpoints. */
@@ -16,10 +14,10 @@ final class MapRules {
     }
 
     /**
-     * Checks a map and returns a copy without duplicate walls.
+     * Checks a map.
      *
      * @param map the map to check
-     * @return the checked map
+     * @return the same map
      * @throws InvalidRequestException if the map breaks a rule
      */
     static GridMap check(GridMap map) {
@@ -28,14 +26,45 @@ final class MapRules {
         requireInside(map.start(), "Start", map);
         requireInside(map.end(), "End", map);
 
-        Set<Position> walls = new LinkedHashSet<>();
-        for (Position wall : map.walls()) {
-            requireInside(wall, "Wall", map);
-            walls.add(wall);
+        require(map.cells().size() == map.height(),
+                "The map must have " + map.height() + " rows of cells.");
+        for (int row = 0; row < map.height(); row++) {
+            String cells = map.cells().get(row);
+            require(cells.length() == map.width(),
+                    "Row " + row + " must have " + map.width() + " cells.");
+            for (int column = 0; column < map.width(); column++) {
+                char symbol = cells.charAt(column);
+                require(symbol == TerrainType.WALL_SYMBOL || TerrainType.fromSymbol(symbol) != null,
+                        "Unknown cell '" + symbol + "' at (" + column + ", " + row + ").");
+            }
         }
-        require(!walls.contains(map.start()), SearchAlgorithm.START_BLOCKED_MESSAGE);
-        require(!walls.contains(map.end()), SearchAlgorithm.DESTINATION_BLOCKED_MESSAGE);
-        return new GridMap(map.width(), map.height(), map.start(), map.end(), List.copyOf(walls));
+        require(!isWall(map, map.start()), SearchAlgorithm.START_BLOCKED_MESSAGE);
+        require(!isWall(map, map.end()), SearchAlgorithm.DESTINATION_BLOCKED_MESSAGE);
+        return map;
+    }
+
+    /**
+     * Builds the search grid of a checked map. Terrain costs come from
+     * {@link TerrainType}, and the grid's limit is {@link TerrainType#MAX_COST}.
+     *
+     * @param map a map that passed {@link #check(GridMap)}
+     * @return the grid
+     */
+    static Grid toGrid(GridMap map) {
+        int width = map.width();
+        boolean[] blocked = new boolean[width * map.height()];
+        int[] costs = new int[blocked.length];
+        for (int row = 0; row < map.height(); row++) {
+            String cells = map.cells().get(row);
+            for (int column = 0; column < width; column++) {
+                int index = row * width + column;
+                TerrainType terrain = TerrainType.fromSymbol(cells.charAt(column));
+                blocked[index] = terrain == null;
+                // A wall keeps the cheapest cost, since Grid stores a cost for every cell.
+                costs[index] = terrain == null ? TerrainType.MIN_COST : terrain.cost();
+            }
+        }
+        return new Grid(map.height(), width, blocked, costs, TerrainType.MAX_COST);
     }
 
     /**
@@ -48,6 +77,10 @@ final class MapRules {
     static void checkSize(int width, int height) {
         require(inRange(width) && inRange(height),
                 "Width and height must be from " + MIN_SIZE + " to " + MAX_SIZE + ".");
+    }
+
+    private static boolean isWall(GridMap map, Position cell) {
+        return map.cells().get(cell.row()).charAt(cell.column()) == TerrainType.WALL_SYMBOL;
     }
 
     private static void requireInside(Position cell, String name, GridMap map) {

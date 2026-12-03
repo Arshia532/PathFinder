@@ -1,5 +1,6 @@
 package pathfinder.search;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -32,6 +33,26 @@ class AStarSearchTest {
         SearchResult direct = astar.search(large, new Position(0, 0), lastCell(large));
         assertEquals(38, direct.moves());
         assertEquals(39, direct.expandedCount(), "Expands 39 cells out of 400");
+    }
+
+    @Test
+    void scalesTheEstimateByTheCheapestOpenTerrainCost() {
+        // Every open cell costs 10; the wall in the corner keeps a cost of 1,
+        // which must not lower the estimate.
+        int size = 20;
+        boolean[] walls = new boolean[size * size];
+        walls[size * size - size] = true;
+        int[] costs = new int[size * size];
+        Arrays.fill(costs, 10);
+        costs[size * size - size] = 1;
+        Grid grid = new Grid(size, size, walls, costs, 21);
+
+        SearchResult result = astar.search(grid, new Position(0, 0), lastCell(grid));
+
+        assertEquals(380, result.cost());
+        assertEquals(39, result.expandedCount(), "Stays as focused as on a cost-1 grid");
+        assertTrue(new DijkstraSearch().search(grid, new Position(0, 0), lastCell(grid))
+                .expandedCount() > 300);
     }
 
     @Test
