@@ -1,8 +1,9 @@
 # 0005: Seeded random map generation
 
 Status: Implemented. `RandomGridGenerator` creates random walls from a seed.
-Random terrain costs and other generation strategies, such as mazes, are not
-implemented.
+Mazes were added in [0007](0007-seeded-maze-generation.md). Random terrain is
+not generated; generated maps are walls and pavement
+([0010](0010-terrain-costs.md)).
 
 ## Context
 

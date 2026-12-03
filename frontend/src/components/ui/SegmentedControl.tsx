@@ -13,14 +13,20 @@ type SegmentedControlProps<T extends string = string> = {
     onSelect?: (value: T) => void
     labelId: string
     tone?: 'neutral' | 'accent'
+    /** 'grid' puts the options in rows of three, for longer lists. */
+    layout?: 'row' | 'grid'
 }
 
 export function SegmentedControl<T extends string>({
-    options, selected, onSelect, labelId, tone,
+    options, selected, onSelect, labelId, tone, layout,
     }: SegmentedControlProps<T>) {
     const selectedClass = tone === 'accent' ? styles.selectedAccent : styles.selected
     return(
-        <div className={styles.track} role='group' aria-labelledby={labelId}>
+        <div
+            className={`${styles.track} ${layout === 'grid' ? styles.grid : ''}`}
+            role='group'
+            aria-labelledby={labelId}
+        >
             {options.map((option) => {
                 const isSelected = option.value === selected;
                 return (

@@ -12,6 +12,7 @@ import { usePlayback } from './hooks/usePlayback';
 import { api } from './api/api'
 import { downloadText } from './utils/download';
 import { algorithms } from './data/algorithms';
+import { WALL } from './data/terrain';
 
 export function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
@@ -36,7 +37,7 @@ export function App() {
   const frame = search.result && search.resultRequest
     ? buildFrame(search.resultRequest, search.result, playback.index)
     : null
-  const openCells = state.map.width * state.map.height - state.map.walls.length
+  const openCells = state.map.cells.join('').replaceAll(WALL, '').length
 
     const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong.'
 
@@ -104,6 +105,7 @@ export function App() {
             visited={frame?.visited ?? 0}
             frontier={frame?.frontier ?? 0}
             pathLength={frame?.pathLength ?? null}
+            pathCost={frame?.pathCost ?? null}
             openCells={openCells}
           />
         </main>

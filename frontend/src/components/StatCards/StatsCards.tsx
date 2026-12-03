@@ -1,14 +1,16 @@
 import styles from "./StatsCards.module.css";
 import { StatCard } from "./StatCard";
+import { formatEffort } from "../../data/terrain";
 
 type StatsCardsProps = {
     visited: number
     frontier: number
     pathLength: number | null
+    pathCost: number | null
     openCells: number
 }
 
-export function StatsCards({ visited, frontier, pathLength, openCells }: StatsCardsProps) {
+export function StatsCards({ visited, frontier, pathLength, pathCost, openCells }: StatsCardsProps) {
     const coverage = openCells > 0 ? Math.round((visited / openCells) * 100) : 0
 
     return (
@@ -22,7 +24,9 @@ export function StatsCards({ visited, frontier, pathLength, openCells }: StatsCa
             <StatCard
                 label="Path found"
                 value={pathLength === null ? '-' : String(pathLength)}
-                note="Shown when the search ends"
+                note={pathCost === null
+                    ? 'Shown when the search ends'
+                    : `Effort of ${formatEffort(pathCost)} pavement steps`}
                 tone="path"
             />
             <StatCard

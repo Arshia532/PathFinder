@@ -58,7 +58,7 @@ export function ControlsPanel ({ algorithm, bidirectional, bidirectionalAvailabl
                 onGenerateMaze={onGenerateMaze}
                 onGenerateFromSeed={onGenerateFromSeed}
             />
-            <TerrainSection hidden={activeTab !== 'terrain'} />
+            <TerrainSection hidden={activeTab !== 'terrain'} tool={tool} onToolChange={onToolChange} />
             <AlgorithmSection 
                 algorithm = {algorithm}
                 bidirectional = {bidirectional}

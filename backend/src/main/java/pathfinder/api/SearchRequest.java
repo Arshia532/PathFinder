@@ -13,27 +13,27 @@ import pathfinder.grid.Position;
  * @param height        the number of rows
  * @param start         the start cell
  * @param end           the end cell
- * @param walls         the wall cells, in any order; never null after
- *                      construction
+ * @param cells         the rows of cells, in the format of {@link GridMap};
+ *                      never null after construction
  * @param algorithm     the algorithm to run
  * @param bidirectional whether to search from both ends at once
  */
 public record SearchRequest(int width, int height, Position start, Position end,
-        List<Position> walls, AlgorithmId algorithm, boolean bidirectional) {
+        List<String> cells, AlgorithmId algorithm, boolean bidirectional) {
 
     /**
-     * Creates a request, treating missing walls as none and copying the list.
+     * Creates a request, treating missing cells as no rows and copying the list.
      *
      * @param width         the number of columns
      * @param height        the number of rows
      * @param start         the start cell
      * @param end           the end cell
-     * @param walls         the wall cells, or null for none
+     * @param cells         the rows of cells, or null for none
      * @param algorithm     the algorithm to run
      * @param bidirectional whether to search from both ends at once
-     * @throws NullPointerException if the walls list contains null
+     * @throws NullPointerException if the list contains null
      */
     public SearchRequest {
-        walls = walls == null ? List.of() : List.copyOf(walls);
+        cells = cells == null ? List.of() : List.copyOf(cells);
     }
 }

@@ -1,5 +1,6 @@
 import type { Cell, SearchRequest, SearchResponse } from '../api/types'
 import type { SearchState } from '../hooks/useSearch'
+import { formatEffort } from '../data/terrain'
 
 export type CellMark =
     | 'visited' | 'frontier' | 'visitedBackward' | 'frontierBackward' | 'current' | 'path'
@@ -16,6 +17,7 @@ export type Frame = {
     visited: number
     frontier: number
     pathLength: number | null // only on the finished frame, and only if found
+    pathCost: number | null // same rule as pathLength
     step: StepInfo
     pathOrder: Map<string, number>
 }
@@ -68,6 +70,7 @@ export function buildFrame(request: SearchRequest, response: SearchResponse, ste
         visited: shown.length,
         frontier,
         pathLength: finished && response.found ? response.stats.pathLength : null,
+        pathCost: finished && response.found ? response.stats.pathCost : null,
         step: last
             ? { verb: 'Expanded', cell: last.expanded, index: shown.length, total: response.steps.length }
             : { verb: 'Start at', cell: request.start, index: 0, total: response.steps.length },
@@ -80,6 +83,7 @@ export function resultMessage(search: SearchState): ResultMessage {
     if (search.error) return { tone: 'error', text: search.error }
     if (!search.result) return { tone: 'info', text: 'Searching…' }
     if (!search.result.found) return { tone: 'error', text: 'No path: the end cannot be reached' }
-    const moves = search.result.stats.pathLength
-    return { tone: 'success', text: `Path found: ${moves} ${moves === 1 ? 'move' : 'moves'}` }
+    const { pathLength: moves, pathCost } = search.result.stats
+    const effort = pathCost === null ? '' : `, effort of ${formatEffort(pathCost)} pavement steps`
+    return { tone: 'success', text: `Path found: ${moves} ${moves === 1 ? 'move' : 'moves'}${effort}` }
 }
