@@ -16,8 +16,8 @@ draws it and replays it.
 
 ## Tech
 
-- **Backend:** Java 26, Spring Boot, Maven, JUnit
-- **Frontend:** React, TypeScript, Vite
+- **Backend:** Java 26 (Eclipse Temurin 26.0.2), Spring Boot 4.1.1, Maven 3.9.9 (wrapper), JUnit 6.1.3
+- **Frontend:** Node.js 24, React 19.3, TypeScript 6.0, Vite 8.3
 
 ## Quick start
 

@@ -5,7 +5,7 @@ A member who used none writes "None".
 
 | Member | Tool | What it was used for | How we checked it |
 |---|---|---|---|
-| Arshia Farvard | Claude (Anthropic) | • Reviewed the project and helped with the documentation (Nov 29–Dec 1)<br>• Earlier coding help (TODO: which features) | TODO |
+| Arshia Farvard | Claude (Anthropic) | • Reviewed the project and helped with the documentation <br>• Earlier coding help (Frontend setup and structure) | Ran `clean verify` (all backend tests), ran `npm run lint`, and tested by hand in the browser |
 | Arshia Azarbad | TODO | TODO | TODO |
 | Gleb Gulid | TODO | TODO | TODO |
 | Parneet Kreer | TODO | TODO | TODO |
@@ -19,4 +19,4 @@ assistants.
 - The Maven wrapper was generated with the official Maven Wrapper plugin.
   Spring Boot, JUnit, and JaCoCo are used as libraries.
 - BFS, DFS, Dijkstra, A*, and the maze backtracker are standard algorithms.
-  TODO: list any code or text adapted from another source.
+  No code or text was adapted from any other source.
