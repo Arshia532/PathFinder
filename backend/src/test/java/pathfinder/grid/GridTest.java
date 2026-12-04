@@ -194,6 +194,60 @@ class GridTest {
     }
 
     @Test
+    void gridsAreFlatUnlessHeightsAreGiven() {
+        Grid open = new Grid(2, 3);
+        Grid weighted = new Grid(1, 2, new boolean[2], new int[] {1, 5});
+        for (int index = 0; index < open.size(); index++) {
+            assertEquals(0, open.height(index), "Open grids are flat");
+        }
+        assertEquals(0, weighted.height(1), "Grids without a heights array are flat");
+    }
+
+    @Test
+    void storesACopyOfEachHeight() {
+        boolean[] walls = {false, true, false};
+        int[] heights = {0, 2, Grid.MAX_HEIGHT};
+        Grid grid = new Grid(1, 3, walls, new int[] {1, 1, 1}, heights, 10);
+        assertEquals(0, grid.height(0));
+        assertEquals(2, grid.height(1), "Walls keep their height too");
+        assertEquals(Grid.MAX_HEIGHT, grid.height(2), "The highest level is allowed");
+
+        heights[0] = 1;
+        assertEquals(0, grid.height(0), "Height input is copied");
+        assertNeighbors(grid, 0);
+        assertNeighbors(grid, 2);
+    }
+
+    @Test
+    void rejectsInvalidHeights() {
+        boolean[] open = new boolean[1];
+        int[] cost = {1};
+        assertThrows(IllegalArgumentException.class,
+                () -> new Grid(1, 1, open, cost, new int[] {-1}, 10));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Grid(1, 1, open, cost, new int[] {Grid.MAX_HEIGHT + 1}, 10));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Grid(1, 1, open, cost, new int[2], 10));
+        assertThrows(NullPointerException.class,
+                () -> new Grid(1, 1, open, cost, null, 10));
+
+        Grid grid = new Grid(1, 2);
+        assertThrows(IndexOutOfBoundsException.class, () -> grid.height(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> grid.height(2));
+    }
+
+    @Test
+    void heightsArePartOfTheGridValue() {
+        Grid flat = new Grid(1, 2, new boolean[2], new int[] {1, 1}, 10);
+        Grid sameFlat = new Grid(1, 2, new boolean[2], new int[] {1, 1}, new int[2], 10);
+        Grid hill = new Grid(1, 2, new boolean[2], new int[] {1, 1}, new int[] {0, 1}, 10);
+
+        assertEquals(flat, sameFlat, "Missing heights mean height 0");
+        assertEquals(flat.hashCode(), sameFlat.hashCode());
+        assertNotEquals(flat, hill, "Different heights make different grids");
+    }
+
+    @Test
     void equalGridsHaveEqualHashes() {
         boolean[] walls = {false, true};
         int[] costs = {1, 5};

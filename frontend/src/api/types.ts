@@ -13,6 +13,7 @@ export type SearchSide = 'forward' | 'backward'
  * The editable map. Also the shape of a saved map file.
  * `cells` has one string per row, one character per cell: '#' for a wall,
  * or a terrain symbol from data/terrain.ts ('.' is pavement).
+ * `heights` has the same shape, one digit per cell from '0' (flat) to '3'.
  */
 export type GridMap = {
     width: number
@@ -20,6 +21,7 @@ export type GridMap = {
     start: Cell
     end: Cell
     cells: string[]
+    heights: string[]
 }
 
 /** POST /api/search body: the whole map plus the search settings. */
@@ -38,7 +40,7 @@ export type SearchStep = {
 export type SearchStats = {
     visited: number //steps.length
     pathLength: number | null //path.length - 1
-    pathCost: number | null //sum of entry costs; 10 points are one step on pavement
+    pathCost: number | null //sum of move costs (terrain × slope); 10 points are one step on flat pavement
 }
 
 export type SearchResponse = {

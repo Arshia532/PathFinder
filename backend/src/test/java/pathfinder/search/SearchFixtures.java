@@ -64,6 +64,46 @@ final class SearchFixtures {
         return new Grid(rows, columns, walls, costs, maxCost);
     }
 
+    /**
+     * Builds a hilly grid from text rows: {@code #} is a wall, every other cell
+     * is pavement (cost 10), and a digit from 0 to 3 is that cell's height.
+     */
+    static Grid parseHeights(String... rows) {
+        int columns = rows[0].length();
+        boolean[] walls = new boolean[rows.length * columns];
+        int[] costs = new int[walls.length];
+        int[] heights = new int[walls.length];
+        for (int row = 0; row < rows.length; row++) {
+            for (int column = 0; column < columns; column++) {
+                char symbol = rows[row].charAt(column);
+                int index = row * columns + column;
+                walls[index] = symbol == '#';
+                costs[index] = 10;
+                heights[index] = Character.isDigit(symbol) ? symbol - '0' : 0;
+            }
+        }
+        return new Grid(rows.length, columns, walls, costs, heights, 21);
+    }
+
+    /**
+     * Builds a repeatable random map like {@link #randomWeighted(long, int, int, double)},
+     * with terrain costs from 1 to 21 and random heights from 0 to
+     * {@link Grid#MAX_HEIGHT}.
+     */
+    static Grid randomHilly(long seed, int rows, int columns, double wallProbability) {
+        Grid weighted = randomWeighted(seed, rows, columns, wallProbability, 21);
+        boolean[] walls = new boolean[weighted.size()];
+        int[] costs = new int[weighted.size()];
+        int[] heights = new int[weighted.size()];
+        Random random = new Random(~seed);
+        for (int index = 0; index < walls.length; index++) {
+            walls[index] = weighted.isBlocked(index);
+            costs[index] = weighted.terrainCost(index);
+            heights[index] = random.nextInt(Grid.MAX_HEIGHT + 1);
+        }
+        return new Grid(rows, columns, walls, costs, heights, 21);
+    }
+
     /** Picks a random traversable cell; the grid must have at least one. */
     static Position randomOpenCell(Grid grid, Random random) {
         while (true) {
@@ -119,7 +159,7 @@ final class SearchFixtures {
                 int count = grid.neighbors(cell, neighbors);
                 for (int i = 0; i < count; i++) {
                     int next = neighbors[i];
-                    long candidate = cost[cell] + grid.terrainCost(next);
+                    long candidate = cost[cell] + grid.moveCost(cell, next);
                     if (cost[next] < 0 || candidate < cost[next]) {
                         cost[next] = candidate;
                         changed = true;
@@ -137,7 +177,7 @@ final class SearchFixtures {
 
     /**
      * Checks that a found path joins the endpoints through adjacent open cells
-     * and that its reported cost is the sum of entry costs after the start.
+     * and that its reported cost is the sum of its move costs.
      */
     static void assertValidPath(Grid grid, Position start, Position goal, SearchResult result) {
         List<Position> path = result.path();
@@ -150,9 +190,9 @@ final class SearchFixtures {
             int distance = Math.abs(from.row() - to.row()) + Math.abs(from.column() - to.column());
             assertEquals(1, distance, "Each move is to an orthogonal neighbor");
             assertFalse(grid.isBlocked(grid.indexOf(to)), "Path never enters a wall");
-            cost += grid.terrainCost(grid.indexOf(to));
+            cost += grid.moveCost(grid.indexOf(from), grid.indexOf(to));
         }
-        assertEquals(cost, result.cost(), "Cost sums entry costs");
+        assertEquals(cost, result.cost(), "Cost sums move costs");
         assertEquals(path.size() - 1, result.moves());
     }
 }

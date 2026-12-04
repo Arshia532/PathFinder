@@ -10,8 +10,8 @@ import pathfinder.grid.Position;
  *
  * @param path the cells from start to goal, both included, or an empty list
  *        when the goal cannot be reached
- * @param cost the sum of the terrain costs of every cell entered along the
- *        path (the start cell adds nothing); zero when there is no path
+ * @param cost the sum of the costs of every move along the path (terrain
+ *        times slope; the start cell adds nothing); zero when there is no path
  * @param expandedCount how many cells the search expanded, shown in the UI as
  *        "nodes visited"
  */

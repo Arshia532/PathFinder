@@ -32,6 +32,11 @@
 .mud        { --ground: var(--color-terrain-mud);          --tint: 60%; }
 .sand       { --ground: var(--color-terrain-sand);        --tint: 60%; }
 
+/* Height: a ring inside the cell that grows with the level; flat cells have none */
+.height1 { box-shadow: inset 0 0 0 1.5px var(--color-height); }
+.height2 { box-shadow: inset 0 0 0 2.5px var(--color-height); }
+.height3 { box-shadow: inset 0 0 0 3.5px var(--color-height); }
+
 .visited  { background: color-mix(in srgb, var(--color-cell-visited) var(--tint), var(--ground)); }
 .frontier { background: color-mix(in srgb, var(--color-cell-frontier) var(--tint), var(--ground)); }
 .visitedBackward  { background: color-mix(in srgb, var(--color-cell-visited-backward) var(--tint), var(--ground)); }

@@ -7,7 +7,7 @@ search packages are plain Java; only `pathfinder.api` and the
 
 | Package                 | Contents                                       | Design record                                                                                                                                                       |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pathfinder.grid`       | `Grid` and `Position`: the immutable map model; `TerrainType`: ground types and their costs | [0001](../docs/Architecture%20Decision%20Record/0001-grid-foundation.md), [0003](../docs/Architecture%20Decision%20Record/0003-terrain-limits-and-grid-equality.md), [0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md) |
+| `pathfinder.grid`       | `Grid` and `Position`: the immutable map model; `TerrainType`: ground types and their costs; `SlopeCost`: the cost of walking up or down | [0001](../docs/Architecture%20Decision%20Record/0001-grid-foundation.md), [0003](../docs/Architecture%20Decision%20Record/0003-terrain-limits-and-grid-equality.md), [0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md), [0011](../docs/Architecture%20Decision%20Record/0011-height.md) |
 | `pathfinder.generation` | `RandomGridGenerator` and `MazeGenerator`: seeded random walls and mazes | [0005](../docs/Architecture%20Decision%20Record/0005-seeded-random-generation.md), [0007](../docs/Architecture%20Decision%20Record/0007-seeded-maze-generation.md) |
 | `pathfinder.search`     | The shared search loop, BFS, DFS, Dijkstra, A\*, and bidirectional search | [0004](../docs/Architecture%20Decision%20Record/0004-shared-search-engine.md), [0008](../docs/Architecture%20Decision%20Record/0008-dijkstra-and-astar.md), [0009](../docs/Architecture%20Decision%20Record/0009-bidirectional-search.md) |
 | `pathfinder.api`        | Spring Boot endpoints for search and maps      | [0006](../docs/Architecture%20Decision%20Record/0006-http-api.md)                                                                                                   |
@@ -16,7 +16,6 @@ Sources are in `src/main/java/`, and each package has matching tests in
 `src/test/java/`. The build is described in
 [ADR 0002](../docs/Architecture%20Decision%20Record/0002-maven-build.md).
 
-Not yet implemented: height (slopes).
 How to start the server is described in [How to run](../docs/how-to-run.md).
 
 ## Grid model
@@ -30,7 +29,10 @@ How to start the server is described in [How to run](../docs/how-to-run.md).
 - Each cell has an integer terrain cost from `1` to the grid's configured
   maximum. The maximum is between `1` and `100` and defaults to `100`. New open
   grids have cost `1` everywhere.
-- Entering a cell costs its terrain cost. The start cell adds no cost.
+- Each cell has a height level from `0` to `3`. New grids are flat.
+- Entering a cell costs its terrain cost times the slope factor of the height
+  change (see [Height](#height)). On flat ground that is just the terrain cost.
+  The start cell adds no cost.
 - Walls and terrain are independent: a wall keeps its terrain cost, which must
   also be within the limit.
 - A grid stores map data only. Endpoints and search state belong to the search
@@ -42,8 +44,8 @@ inside that map.
 
 ### Storage and indexing
 
-`Grid` stores two flat arrays: a `boolean[]` of walls and an `int[]` of terrain
-costs. A cell has the same index in both, calculated as
+`Grid` stores three flat arrays: a `boolean[]` of walls, an `int[]` of terrain
+costs, and an `int[]` of heights. A cell has the same index in all three, calculated as
 `rowIndex * columnCount + columnIndex` (row-major order). In a grid with three
 rows and four columns, the indices are:
 
@@ -65,6 +67,8 @@ excluded, and a wall has no neighbors.
 | `positionAt(index)`               | Convert a cell index to a position.                                      |
 | `isBlocked(index)`                | Check whether a cell is a wall.                                          |
 | `terrainCost(index)`              | Read a cell's terrain cost, including terrain under a wall.              |
+| `height(index)`                   | Read a cell's height level, from `0` to `3`.                             |
+| `moveCost(from, to)`              | Read the cost of moving into a neighbor: terrain times slope factor.     |
 | `maxTerrainCost()`                | Read the configured limit, not the largest cost present.                 |
 | `neighbors(index, buffer)`        | Write the open neighbors into `buffer` and return how many were written. |
 | `equals(other)`, `hashCode()`     | Compare and hash grids by value.                                         |
@@ -75,8 +79,8 @@ The constructor copies its input arrays, and the grid has no setters and exposes
 no internal arrays, so a grid never changes after construction. Editing a map
 means creating a new grid.
 
-Two grids are equal when their dimensions, configured terrain limit, walls, and
-all terrain costs (including terrain under walls) match. `hashCode()` uses the
+Two grids are equal when their dimensions, configured terrain limit, walls, all
+terrain costs (including terrain under walls), and all heights match. `hashCode()` uses the
 same values, so grids work correctly in `HashSet` and as `HashMap` keys. Hashes
 can collide and must not be used as unique map identifiers.
 
@@ -84,7 +88,7 @@ can collide and must not be used as unique map identifiers.
 
 | Cause                                                                                                                                                    | Exception                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Nonpositive dimensions, wrong array lengths, a terrain limit outside `1`-`100`, a cost outside the limit, or a neighbor buffer shorter than four entries | `IllegalArgumentException`  |
+| Nonpositive dimensions, wrong array lengths, a terrain limit outside `1`-`100`, a cost outside the limit, a height outside `0`-`3`, or a neighbor buffer shorter than four entries | `IllegalArgumentException`  |
 | A null argument                                                                                                                                          | `NullPointerException`      |
 | A position or index outside the grid                                                                                                                     | `IndexOutOfBoundsException` |
 
@@ -122,7 +126,7 @@ Grid weighted = new Grid(1, 3,
         new boolean[] {false, true, false}, new int[] {1, 5, 20}, 20);
 ```
 
-Both arrays are in row-major order and must contain `rowCount * columnCount`
+All arrays are in row-major order and must contain `rowCount * columnCount`
 entries. Reuse one neighbor buffer within a search, and give each concurrent
 search its own.
 
@@ -154,6 +158,37 @@ The API checks every row and character, then builds a `Grid` whose cost limit
 is `TerrainType.MAX_COST` (21). `Grid` itself stays general and only knows
 costs. The design is recorded in
 [ADR 0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md).
+
+## Height
+
+Each cell has a height level from `0` to `Grid.MAX_HEIGHT` (3). One level is
+1 m and a cell is 10 m across, so one level up is a 10% slope.
+
+`SlopeCost` turns a change in height into a factor using the energy cost of
+walking on slopes measured by Minetti et al. (2002). `Grid.moveCost(from, to)`
+multiplies the terrain cost of the cell being entered by that factor and rounds
+it to an integer of at least `1`.
+
+| Height change | −3 | −2 | −1 | 0 | +1 | +2 | +3 |
+| ------------- | -- | -- | -- | - | -- | -- | -- |
+| Factor        | 0.88 | 0.43 | 0.45 | 1.00 | 1.96 | 3.15 | 4.47 |
+| Pavement cost | 9 | 4 | 5 | 10 | 20 | 32 | 45 |
+
+Uphill costs more, and gentle downhill costs less than flat ground, so a move
+costs a different amount in each direction. Dijkstra and A\* walk around a hill
+when that is cheaper. A\* scales its estimate by the cheapest move in the grid,
+not the cheapest terrain, so it stays optimal when downhill moves are cheap.
+
+Maps in API requests and saved files store heights in a `heights` layer with
+the same shape as `cells`: one string per row, one digit per cell.
+
+```json
+"heights": ["00000", "01230", "00000"]
+```
+
+The layer is optional: a map without it, such as one saved before height was
+added, is flat. The design is recorded in
+[ADR 0011](../docs/Architecture%20Decision%20Record/0011-height.md).
 
 ## Random generation
 
@@ -271,20 +306,22 @@ is already waiting on the stack, it keeps the new route and pushes the cell
 again, so the cell is expanded next; the older entry is skipped later. This is
 why its `shouldUpdate` always returns `true`.
 
-**Dijkstra** expands the unexpanded cell with the lowest total terrain cost
-`g(n)` from the start, using a binary min-heap. Because every entered cell has a
-positive terrain cost, the first time a cell is expanded its recorded cost is
+**Dijkstra** expands the unexpanded cell with the lowest total cost
+`g(n)` from the start, using a binary min-heap. Because every move has a
+positive cost, the first time a cell is expanded its recorded cost is
 already minimal, so the path returned always has the lowest possible cost. When
 every cell has the same terrain cost, equal-cost ties break in discovery order
 and Dijkstra expands the same cells as BFS.
 
 **A\*** uses the same min-heap and route-replacement rule as Dijkstra, but
 orders cells by `f(n) = g(n) + h(n)`, where `h(n)` is the Manhattan distance
-`|r1 - r2| + |c1 - c2|` to the goal multiplied by the cheapest terrain cost of
-any open cell, found with one scan of the grid per search. Because orthogonal
-movement takes at least that many steps and each step costs at least that much,
-`h(n)` never overestimates the true remaining cost and changes by no more than
-the cost of the cell entered. Every expanded cell's cost is therefore final,
+`|r1 - r2| + |c1 - c2|` to the goal multiplied by the cheapest move between
+any two open neighbors, found with one scan of the grid per search. Because
+orthogonal movement takes at least that many steps and each step costs at least
+that much, `h(n)` never overestimates the true remaining cost and changes by no
+more than the cost of the move made. On a flat grid the cheapest move is the
+cheapest terrain cost; on a hilly grid it can be lower, because walking downhill
+is cheap. Every expanded cell's cost is therefore final,
 and A\* finds a lowest-cost path while expanding only cells that can beat or tie
 the optimal cost. Equal-`f` ties prefer the cell with the larger `g(n)` (smaller
 remaining `h(n)`), pulling the search toward the goal on uniform terrain.
@@ -402,14 +439,17 @@ requests: each search request carries the whole map.
 | `POST /api/maps/export`  | Checks a map and returns it as a map file                   |
 | `POST /api/maps/import`  | Reads a map file and returns the checked map                |
 
-Maps use the `cells` format described under [Terrain](#terrain). `MapRules`
-checks every map: sides from 10 to 50 cells, one row per line of `cells` with
-one character per cell, known symbols only, and open start and end cells.
-Invalid input returns `400` with `{ "message": "..." }`. The stats report
-`pathCost` as the raw sum of cell costs, so 10 points are one step on pavement.
-The design is recorded in
-[ADR 0006](../docs/Architecture%20Decision%20Record/0006-http-api.md) and
-[ADR 0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md).
+Maps use the `cells` format described under [Terrain](#terrain) and the
+`heights` format described under [Height](#height). `MapRules` checks every
+map: sides from 10 to 50 cells, one row per line of `cells` with one character
+per cell, known symbols only, open start and end cells, and, when `heights` is
+given, one digit from `0` to `3` per cell. A map without `heights` is flat, and
+the API always returns `heights`. Invalid input returns `400` with
+`{ "message": "..." }`. The stats report `pathCost` as the raw sum of move
+costs, so 10 points are one step on flat pavement. The design is recorded in
+[ADR 0006](../docs/Architecture%20Decision%20Record/0006-http-api.md),
+[ADR 0010](../docs/Architecture%20Decision%20Record/0010-terrain-costs.md) and
+[ADR 0011](../docs/Architecture%20Decision%20Record/0011-height.md).
 
 ## Build and verification
 
@@ -474,14 +514,14 @@ current terminal and does not change the system-wide Java default.
 Each package has its own tests under `src/test/java/pathfinder/`:
 
 - `grid/`: coordinates, neighbors, walls, terrain limits, terrain types,
-  equality, and input validation.
+  heights, slope costs, equality, and input validation.
 - `generation/`: reproducibility from a seed, extreme probabilities, maze
   connectivity and shape, and input validation.
 - `search/`: the shared search rules, run against every algorithm, plus BFS,
-  DFS, Dijkstra, A\*, bidirectional, frontier, and result tests. `SearchFixtures` builds small
+  DFS, Dijkstra, A\*, bidirectional, frontier, result, and height tests. `SearchFixtures` builds small
   test maps from text rows such as `"..#.."`.
-- `api/`: JSON reading and writing, map rules, step recording, and the
-  endpoints over HTTP.
+- `api/`: JSON reading and writing, map rules (including heights), step
+  recording, and the endpoints over HTTP.
 
 A passing test suite and a coverage report show which code ran and what was
 checked; they are not a proof of correctness.

@@ -63,6 +63,7 @@ final class MapService {
     }
 
     // Writes the cells as rows of walls and pavement, leaving the start and end open.
+    // Generated maps are flat.
     private static GridMap toMap(Grid grid, Position start, Position end) {
         List<String> cells = new ArrayList<>(grid.rows());
         StringBuilder row = new StringBuilder(grid.columns());
@@ -75,7 +76,7 @@ final class MapService {
                 row.setLength(0);
             }
         }
-        return new GridMap(grid.columns(), grid.rows(), start, end, cells);
+        return MapRules.withFlatHeights(new GridMap(grid.columns(), grid.rows(), start, end, cells, null));
     }
 
     /**

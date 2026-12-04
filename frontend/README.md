@@ -97,12 +97,20 @@ Their costs come from the Pandolf equation (see
 path's cost as effort in pavement steps (`pathCost / 10`). Search marks are
 tinted over the ground, so terrain stays visible during playback.
 
+Heights are stored the same way (`GridMap.heights`): one digit per cell from
+`0` (flat) to `3`. The Height control on the Terrain tab raises or lowers
+cells, and a higher cell shows a thicker ring. `src/data/height.ts` mirrors
+`SlopeCost` in the backend: a move costs the terrain cost times a slope factor,
+so uphill costs more and gentle downhill costs less (see
+`docs/Architecture Decision Record/0011-height.md`). Maps saved before height
+was added load as flat.
+
 ## Running against the backend
 
 `npm run dev` uses the Spring Boot backend: start it first on port 8080 (see
 `docs/how-to-run.md`). Vite forwards `/api` requests to `localhost:8080`.
 To work without the backend, run `npm run dev:mock` instead. The mock runs BFS
-for every algorithm (adding up terrain costs along the path); Save and Load
+for every algorithm (adding up terrain and slope costs along the path); Save and Load
 work without checks; random maps and mazes need the backend.
 
 ## Status
@@ -114,7 +122,7 @@ work without checks; random maps and mazes need the backend.
 - [x] Save and load through Spring Boot
 - [x] BFS, DFS, A*, Dijkstra and bidirectional search
 - [x] Terrain painting with Pandolf costs and effort in pavement steps
-- [ ] Height (slopes)
+- [x] Height painting with Minetti slope costs
 
 ## Toolchain notes
 

@@ -113,7 +113,7 @@ public abstract class SearchAlgorithm {
      * @param source the starting cell's row-major index
      * @param target the goal cell's row-major index
      * @param backward whether the run moves against the direction of travel,
-     *        paying the terrain cost of the cell it leaves
+     *        paying for each move as it is walked from the start to the goal
      * @param observer receives each search step
      * @return the new run
      */
@@ -224,7 +224,7 @@ public abstract class SearchAlgorithm {
          * @param grid the map to search
          * @param source the starting cell's row-major index
          * @param target the goal cell's row-major index
-         * @param backward whether to pay the terrain cost of the cell being left
+         * @param backward whether to pay for moves in the reverse direction
          * @param observer receives each search step
          */
         SearchRun(Grid grid, int source, int target, boolean backward,
@@ -280,8 +280,10 @@ public abstract class SearchAlgorithm {
                 if (expanded[next]) {
                     continue; // An expanded cell's route is final.
                 }
-                // A backward run walks the path in reverse, so it pays for the cell it leaves.
-                long nextCost = cost[cell] + grid.terrainCost(backward ? cell : next);
+                // A move's cost depends on its direction (uphill or downhill). A backward
+                // run explores the path in reverse, so it pays for walking from next to cell.
+                int moveCost = backward ? grid.moveCost(next, cell) : grid.moveCost(cell, next);
+                long nextCost = cost[cell] + moveCost;
                 long knownCost = cost[next];
                 if (shouldUpdate(nextCost, knownCost)) {
                     parent[next] = cell;

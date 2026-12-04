@@ -115,6 +115,10 @@ The page reloads by itself when you change frontend code.
 2. In the app, choose **BFS** under Algorithm. The grid should fill with
    visited cells and an orange path, and the stats cards should show numbers.
 3. Click **Generate Random**: a new map appears and the Seed field shows its seed.
+4. Click **Load** and choose a file from `docs/sample-maps/`:
+   - `Terrain.json`: BFS crosses the sand; Dijkstra and A* go around it for a lower cost.
+   - `Maze.json`: a maze with one route from corner to corner.
+   - `No Path.json`: the end is walled in, so every algorithm reports "No path".
 
 ---
 
@@ -165,9 +169,11 @@ npm run build
 ## API endpoints (for reference)
 
 All endpoints take and return JSON. Errors return `{ "message": "..." }` with status 400 or 500.
-A map is `width`, `height`, `start`, `end` and `cells`: one string per row, with `#` for a wall
-and a terrain symbol for every other cell (see
-[ADR 0010](Architecture%20Decision%20Record/0010-terrain-costs.md)).
+A map is `width`, `height`, `start`, `end`, `cells` and `heights`. `cells` has one string per
+row, with `#` for a wall and a terrain symbol for every other cell (see
+[ADR 0010](Architecture%20Decision%20Record/0010-terrain-costs.md)). `heights` has the same
+shape, with one digit from `0` to `3` per cell; a map without it is flat (see
+[ADR 0011](Architecture%20Decision%20Record/0011-height.md)).
 
 | Endpoint | Body | Returns |
 |---|---|---|

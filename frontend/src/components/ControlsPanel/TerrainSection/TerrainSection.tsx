@@ -1,10 +1,8 @@
-import { LockIcon } from '../../icons/LockIcon'
-import { Tag } from '../../ui/Tag'
-
 import { Field } from "../../ui/Field";
 import { SegmentedControl, type SegmentOption } from "../../ui/SegmentedControl";
 import { terrains, type TerrainSymbol } from '../../../data/terrain';
-import type { Tool } from '../../../state/appState';
+import { heightLevels } from '../../../data/height';
+import type { HeightTool, Tool } from '../../../state/appState';
 
 import styles from './TerrainSection.module.css'
 
@@ -15,6 +13,11 @@ const terrainOptions: SegmentOption<TerrainSymbol>[] = terrains.map((terrain) =>
     keyOutline: terrain.symbol === '.',
 }))
 
+const heightOptions: SegmentOption<HeightTool>[] = heightLevels.map((height) => ({
+    value: `height${height.level}`,
+    label: height.name,
+}))
+
 type TerrainSectionProps = {
     hidden?: boolean
     tool: Tool
@@ -23,6 +26,7 @@ type TerrainSectionProps = {
 
 export function TerrainSection({ hidden, tool, onToolChange }: TerrainSectionProps) {
     const selected = terrainOptions.find((option) => option.value === tool)?.value
+    const selectedHeight = heightOptions.find((option) => option.value === tool)?.value
 
     return (
         <section
@@ -49,32 +53,20 @@ export function TerrainSection({ hidden, tool, onToolChange }: TerrainSectionPro
                 effort of pavement. BFS and DFS ignore terrain.
             </p>
 
-            <fieldset className={styles.locked} disabled>
-                <legend className="visually-hidden">Height, not available yet</legend>
-                <Field
-                    label="Height"
-                    htmlFor="terrain-height"
-                    trailing={
-                        <Tag>
-                            <LockIcon size={12} strokeWidth={2.2} />
-                            Coming soon
-                        </Tag>
-                    }
-                >
-                    <input
-                        id="terrain-height"
-                        className={styles.slider}
-                        type="range"
-                        min={0}
-                        max={5}
-                        defaultValue={0}
-                    />
-                    <div className={styles.scale}>
-                        <span>Flat</span>
-                        <span>Steep</span>
-                    </div>
-                </Field>
-            </fieldset>
+            <Field label="Height" labelId="terrain-height-label">
+                <SegmentedControl
+                    options={heightOptions}
+                    selected={selectedHeight}
+                    onSelect={onToolChange}
+                    labelId="terrain-height-label"
+                />
+            </Field>
+
+            <p className={styles.note}>
+                Raise cells to make hills; a thicker ring is higher. One level is a 10% slope.
+                Walking up costs more and gently down costs less (Minetti): on pavement, one
+                level up is 2 steps of effort and one level down is half a step.
+            </p>
         </section>
     )
 }

@@ -1,9 +1,16 @@
 import type { AlgorithmId, Cell, GridMap } from "../api/types";
 import { GRID_MAX_SIZE, GRID_MIN_SIZE } from "../data/gridPresets";
 import { PAVEMENT, WALL, type TerrainSymbol } from "../data/terrain";
+import { FLAT, flatHeights, type HeightLevel } from "../data/height";
 
-/** Map tools, or a terrain symbol to paint that ground. Erase turns a cell back into pavement. */
-export type Tool = 'start' | 'end' | 'wall' | 'erase' | TerrainSymbol
+/** A tool that paints a height level, such as 'height2'. */
+export type HeightTool = `height${HeightLevel}`
+
+/**
+ * Map tools, a terrain symbol to paint that ground, or a height tool to raise or
+ * lower cells. Erase turns a cell back into pavement but keeps its height.
+ */
+export type Tool = 'start' | 'end' | 'wall' | 'erase' | TerrainSymbol | HeightTool
 
 export type AppState = {
     map: GridMap
@@ -37,7 +44,13 @@ export function createMap(width: number, height: number): GridMap {
         start: {row: height - 6, column: 3},
         end: {row: 5, column: width - 4},
         cells: Array.from({ length: height }, () => PAVEMENT.repeat(width)),
+        heights: flatHeights(width, height),
     }
+}
+
+/** Gives a map without heights, such as one saved before height was added, flat heights. */
+export function withHeights(map: GridMap): GridMap {
+    return map.heights?.length ? map : {...map, heights: flatHeights(map.width, map.height)}
 }
 
 
@@ -79,7 +92,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             return {...state, fileError: null, map: resizeMap(state.map, width, height)}
         }
         case 'loadMap':
-            return {...state, map: action.map, fileError: null}
+            return {...state, map: withHeights(action.map), fileError: null}
         case 'fileFailed':
             return {...state, fileError: action.message}
         case 'setSeed':
@@ -100,13 +113,29 @@ function sameCell(a: Cell, b: Cell) {
     return a.row === b.row && a.column === b.column
 }
 
+/** Returns the rows with one character changed, or the same rows if it already had that character. */
+function setChar(rows: string[], cell: Cell, char: string): string[] {
+    const row = rows[cell.row]
+    if (row[cell.column] === char) return rows
+    const changed = [...rows]
+    changed[cell.row] = row.slice(0, cell.column) + char + row.slice(cell.column + 1)
+    return changed
+}
+
 /** Returns the map with one cell changed, or the same map if it already had that symbol. */
 function setSymbol(map: GridMap, cell: Cell, symbol: string): GridMap {
-    const row = map.cells[cell.row]
-    if (row[cell.column] === symbol) return map
-    const cells = [...map.cells]
-    cells[cell.row] = row.slice(0, cell.column) + symbol + row.slice(cell.column + 1)
-    return {...map, cells}
+    const cells = setChar(map.cells, cell, symbol)
+    return cells === map.cells ? map : {...map, cells}
+}
+
+/** Returns the map with one cell's height changed, or the same map if it already had that height. */
+function setHeight(map: GridMap, cell: Cell, level: string): GridMap {
+    const heights = setChar(map.heights, cell, level)
+    return heights === map.heights ? map : {...map, heights}
+}
+
+function isHeightTool(tool: Tool): tool is HeightTool {
+    return tool.startsWith('height')
 }
 
 function paintCell(map: GridMap, tool: Tool, cell: Cell): GridMap {
@@ -126,6 +155,8 @@ function paintCell(map: GridMap, tool: Tool, cell: Cell): GridMap {
         case 'erase':
             return setSymbol(map, cell, PAVEMENT)
         default:
+            // 'height2' paints height '2'; anything else is a terrain symbol
+            if (isHeightTool(tool)) return setHeight(map, cell, tool.slice('height'.length))
             return setSymbol(map, cell, tool)
     }
 }
@@ -139,7 +170,7 @@ function clampSize(size: number) {
     return Math.max(GRID_MIN_SIZE, Math.min(GRID_MAX_SIZE, Math.round(size)))
 }
 
-/** Keeps the cells that still fit; new cells are pavement. Endpoints outside the new size move to the nearest edge cell. */
+/** Keeps the cells that still fit; new cells are flat pavement. Endpoints outside the new size move to the nearest edge cell. */
 function resizeMap(map: GridMap, width: number, height: number): GridMap {
     const clamp = (cell: Cell): Cell => ({
         row: Math.min(cell.row, height - 1),
@@ -149,8 +180,10 @@ function resizeMap(map: GridMap, width: number, height: number): GridMap {
     const end = clamp(map.end)
     if (sameCell(start, end)) return createMap(width, height)
 
-    const cells = Array.from({ length: height }, (_, row) =>
-        (map.cells[row] ?? '').slice(0, width).padEnd(width, PAVEMENT),
+    const fit = (rows: string[], fill: string) => Array.from({ length: height }, (_, row) =>
+        (rows[row] ?? '').slice(0, width).padEnd(width, fill),
     )
-    return openCell(openCell({width, height, start, end, cells}, start), end)
+    const cells = fit(map.cells, PAVEMENT)
+    const heights = fit(map.heights, FLAT)
+    return openCell(openCell({width, height, start, end, cells, heights}, start), end)
 }

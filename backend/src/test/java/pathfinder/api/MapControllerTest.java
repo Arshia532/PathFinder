@@ -97,6 +97,50 @@ class MapControllerTest {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.cells").asArray().hasSize(10);
         assertThat(result).bodyJson().extractingPath("$.cells[0]").asString().hasSize(12);
+        assertThat(result).bodyJson().extractingPath("$.heights").asArray().hasSize(10);
+        assertThat(result).bodyJson().extractingPath("$.heights[0]").isEqualTo("000000000000");
+    }
+
+    @Test
+    void exportAndImportKeepHeights() {
+        String text = """
+                {"width": 10, "height": 10,
+                    "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
+                    "cells": %s, "heights": %s}
+                """.formatted(TestMaps.open(10, 10).json(), TestMaps.heights(10, 10)
+                        .set(0, 1, '1').set(0, 2, '2').set(0, 3, '3').json());
+
+        for (String uri : new String[] {"/api/maps/export", "/api/maps/import"}) {
+            MvcTestResult result = post(uri, text);
+
+            assertThat(result).hasStatusOk();
+            assertThat(result).bodyJson().extractingPath("$.heights[0]").isEqualTo("0123000000");
+            assertThat(result).bodyJson().extractingPath("$.heights[9]").isEqualTo("0000000000");
+        }
+    }
+
+    @Test
+    void importGivesAFileWithoutHeightsFlatHeights() {
+        MvcTestResult result = post("/api/maps/import", MAP_WITH_TERRAIN);
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.heights").asArray().hasSize(10);
+        assertThat(result).bodyJson().extractingPath("$.heights[4]").isEqualTo("0000000000");
+    }
+
+    @Test
+    void importRejectsAnInvalidHeight() {
+        String text = """
+                {"width": 10, "height": 10,
+                    "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
+                    "cells": %s, "heights": %s}
+                """.formatted(TestMaps.open(10, 10).json(), TestMaps.heights(10, 10).set(1, 6, '7').json());
+
+        MvcTestResult result = post("/api/maps/import", text);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.message")
+                .isEqualTo("Height '7' at (6, 1) must be from 0 to 3.");
     }
 
     @Test
