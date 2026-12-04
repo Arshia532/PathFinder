@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * An immutable rectangular map with walls and positive terrain costs.
+ * An immutable rectangular map with walls, positive terrain costs, and heights.
  *
  * <p>Cells use row-major indices:
  * {@code rowIndex * columnCount + columnIndex}. Row and column indices start at
@@ -12,11 +12,16 @@ import java.util.Objects;
  * Movement is orthogonal, and moving into a traversable cell costs that cell's
  * terrain cost. The starting cell adds no cost. Walls are independent of terrain costs.
  *
+ * <p>Each cell also has a height level from {@code 0} (the default) to
+ * {@link #MAX_HEIGHT}. Heights describe hills and slopes; they do not block
+ * movement, but {@link #moveCost(int, int)} makes uphill moves dearer and
+ * gentle downhill moves cheaper.
+ *
  * <p>This class stores map data only. Endpoints, search state, and playback
  * belong to the caller. Instances can be shared between independent searches.
  * Terrain costs must be between {@code 1} and the configured maximum, which
  * cannot exceed {@link #MAX_TERRAIN_COST}. Equality compares dimensions, the
- * configured maximum, walls, and terrain costs by value.
+ * configured maximum, walls, terrain costs, and heights by value.
  */
 public final class Grid {
     /** The maximum number of neighbors under four-direction movement. */
@@ -25,14 +30,18 @@ public final class Grid {
     /** The hard upper bound for any configured limit or individual terrain cost. */
     public static final int MAX_TERRAIN_COST = 100;
 
+    /** The highest height level a cell can have. The lowest is {@code 0}. */
+    public static final int MAX_HEIGHT = 3;
+
     private final int rowCount;
     private final int columnCount;
     private final int maxTerrainCost;
     private final boolean[] blocked;
     private final int[] terrainCosts;
+    private final int[] heights;
 
     /**
-     * Creates an open grid with terrain cost {@code 1} and a maximum of
+     * Creates a flat, open grid with terrain cost {@code 1} and a maximum of
      * {@link #MAX_TERRAIN_COST}.
      *
      * @param rowCount the positive total number of rows
@@ -45,7 +54,7 @@ public final class Grid {
     }
 
     /**
-     * Creates an open grid with terrain cost {@code 1} and a configured maximum.
+     * Creates a flat, open grid with terrain cost {@code 1} and a configured maximum.
      *
      * @param rowCount the positive total number of rows
      * @param columnCount the positive total number of columns
@@ -62,10 +71,11 @@ public final class Grid {
         this.blocked = new boolean[cellCount];
         this.terrainCosts = new int[cellCount];
         Arrays.fill(terrainCosts, 1);
+        this.heights = new int[cellCount];
     }
 
     /**
-     * Creates a map from row-major arrays with a maximum terrain cost of
+     * Creates a flat map from row-major arrays with a maximum terrain cost of
      * {@link #MAX_TERRAIN_COST}. The arrays are copied to prevent later changes.
      *
      * @param rowCount the positive total number of rows
@@ -81,9 +91,9 @@ public final class Grid {
     }
 
     /**
-     * Creates a map with a configured terrain-cost limit, copying the row-major
-     * arrays. Costs on walls must also satisfy the limit, so a future map can
-     * preserve valid underlying terrain when removing a wall.
+     * Creates a flat map with a configured terrain-cost limit, copying the
+     * row-major arrays. Costs on walls must also satisfy the limit, so a future
+     * map can preserve valid underlying terrain when removing a wall.
      *
      * @param rowCount the positive total number of rows
      * @param columnCount the positive total number of columns
@@ -96,11 +106,33 @@ public final class Grid {
      */
     public Grid(int rowCount, int columnCount, boolean[] blocked, int[] terrainCosts,
                 int maxTerrainCost) {
+        this(rowCount, columnCount, blocked, terrainCosts, flatHeights(blocked), maxTerrainCost);
+    }
+
+    /**
+     * Creates a map with heights and a configured terrain-cost limit, copying
+     * the row-major arrays. Walls have heights too, like their terrain costs.
+     *
+     * @param rowCount the positive total number of rows
+     * @param columnCount the positive total number of columns
+     * @param blocked whether each cell is impassable
+     * @param terrainCosts each cell's entry cost, from 1 to maxTerrainCost
+     * @param heights each cell's height level, from 0 to {@link #MAX_HEIGHT}
+     * @param maxTerrainCost the inclusive terrain-cost limit, from 1 to 100
+     * @throws NullPointerException if any array is null
+     * @throws IllegalArgumentException if dimensions or the limit are invalid,
+     *         any array has the wrong length, any cost is outside the limit, or
+     *         any height is outside 0 to {@link #MAX_HEIGHT}
+     */
+    public Grid(int rowCount, int columnCount, boolean[] blocked, int[] terrainCosts,
+                int[] heights, int maxTerrainCost) {
         int cellCount = checkedCellCount(rowCount, columnCount);
         checkTerrainLimit(maxTerrainCost);
         Objects.requireNonNull(blocked, "blocked");
         Objects.requireNonNull(terrainCosts, "terrainCosts");
-        if (blocked.length != cellCount || terrainCosts.length != cellCount) {
+        Objects.requireNonNull(heights, "heights");
+        if (blocked.length != cellCount || terrainCosts.length != cellCount
+                || heights.length != cellCount) {
             throw new IllegalArgumentException("Map arrays must contain rowCount * columnCount cells.");
         }
 
@@ -113,6 +145,13 @@ public final class Grid {
             if (cost < 1 || cost > maxTerrainCost) {
                 throw new IllegalArgumentException(
                         "Terrain costs must be between 1 and " + maxTerrainCost + ".");
+            }
+        }
+        this.heights = heights.clone();
+        for (int height : this.heights) {
+            if (height < 0 || height > MAX_HEIGHT) {
+                throw new IllegalArgumentException(
+                        "Heights must be between 0 and " + MAX_HEIGHT + ".");
             }
         }
     }
@@ -219,6 +258,37 @@ public final class Grid {
     }
 
     /**
+     * Returns a cell's height level.
+     *
+     * @param index the row-major cell index
+     * @return the height, from 0 to {@link #MAX_HEIGHT}
+     * @throws IndexOutOfBoundsException if the index is outside this grid
+     */
+    public int height(int index) {
+        return heights[Objects.checkIndex(index, size())];
+    }
+
+    /**
+     * Returns the cost of moving from one cell into a neighbouring cell: the
+     * terrain cost of the cell being entered, multiplied by the slope factor of
+     * the height change (see {@link SlopeCost}). On flat ground this is just
+     * the terrain cost.
+     *
+     * <p>The cost can be above {@link #maxTerrainCost()}, because uphill moves
+     * cost more than the terrain alone. The method does not check that the
+     * cells are neighbours or open; searches only call it for such moves.
+     *
+     * @param from the row-major index of the cell being left
+     * @param to the row-major index of the cell being entered
+     * @return the positive cost of the move
+     * @throws IndexOutOfBoundsException if either index is outside this grid
+     */
+    public int moveCost(int from, int to) {
+        int heightChange = height(to) - height(from);
+        return SlopeCost.moveCost(terrainCost(to), heightChange);
+    }
+
+    /**
      * Writes traversable neighbors into a reusable caller-owned array, in order:
      * up, right, down, left. A wall has no traversable neighbors.
      *
@@ -262,7 +332,7 @@ public final class Grid {
 
     /**
      * Compares grid values, including dimensions, the configured terrain limit,
-     * walls, and all terrain costs. Distinct arrays with identical contents match.
+     * walls, all terrain costs, and all heights. Distinct arrays with identical contents match.
      *
      * @param other the object to compare
      * @return whether both objects represent the same grid value
@@ -279,14 +349,16 @@ public final class Grid {
                 && columnCount == grid.columnCount
                 && maxTerrainCost == grid.maxTerrainCost
                 && Arrays.equals(blocked, grid.blocked)
-                && Arrays.equals(terrainCosts, grid.terrainCosts);
+                && Arrays.equals(terrainCosts, grid.terrainCosts)
+                && Arrays.equals(heights, grid.heights);
     }
 
     /**
      * Returns a hash consistent with {@link #equals(Object)}. Computing it scans
      * the cell arrays; it is not a unique identifier for a grid.
      *
-     * @return the hash of the grid's dimensions, terrain limit, walls, and costs
+     * @return the hash of the grid's dimensions, terrain limit, walls, costs,
+     *         and heights
      */
     @Override
     public int hashCode() {
@@ -294,7 +366,13 @@ public final class Grid {
         result = 31 * result + columnCount;
         result = 31 * result + maxTerrainCost;
         result = 31 * result + Arrays.hashCode(blocked);
-        return 31 * result + Arrays.hashCode(terrainCosts);
+        result = 31 * result + Arrays.hashCode(terrainCosts);
+        return 31 * result + Arrays.hashCode(heights);
+    }
+
+    /** Returns all-zero heights for a flat map with as many cells as {@code blocked}. */
+    private static int[] flatHeights(boolean[] blocked) {
+        return new int[Objects.requireNonNull(blocked, "blocked").length];
     }
 
     private static void checkTerrainLimit(int maxTerrainCost) {

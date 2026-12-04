@@ -93,6 +93,9 @@
   --color-terrain-mud: #8E8A68;
   --color-terrain-sand: #EFDB98;
 
+  /* ── Height ring ─────────────────────────────────────────── */
+  --color-height: #8A6A4C;
+
   /* ── Radii ──────────────────────────────────────────────── */
   --radius-cell: 3px;
   --radius-cell-tight: 2px; /* large grids */

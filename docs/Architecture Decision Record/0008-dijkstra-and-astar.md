@@ -5,7 +5,8 @@ loop in `pathfinder.search`, and `POST /api/search` serves `"dijkstra"` and
 `"astar"`. Bidirectional search was added in
 [0009](0009-bidirectional-search.md). Terrain costs reached API requests in
 [0010](0010-terrain-costs.md), which also scales the A* estimate by the cheapest
-open terrain cost.
+open terrain cost. [0011](0011-height.md) added heights and changed that scale to
+the cheapest move.
 
 ## Context
 

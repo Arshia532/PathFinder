@@ -45,6 +45,7 @@ npm run lint
 - Cells are flat row-major indices (`row * columns + column`), zero-based, never wrapping.
 - Movement is four-direction; neighbors come in the order up, right, down, left. Walls are skipped.
 - Terrain cost is paid on entering a cell (the start is free): integers from 1 to the grid's maximum, capped at 100.
+- Each cell has a height from 0 to 3. A move costs the entered cell's terrain cost times a slope factor (`Grid.moveCost`), so uphill and downhill costs differ.
 - `Grid` is immutable. Endpoints, visited state, distances and paths belong to the search layer.
 - Search code uses `int` indices and primitive arrays, and avoids allocating per step.
   Path costs are accumulated in `long`.

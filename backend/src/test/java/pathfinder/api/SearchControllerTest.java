@@ -140,6 +140,41 @@ class SearchControllerTest {
     }
 
     @Test
+    void lowestCostSearchesWalkAroundAHillWhileBfsClimbsIt() {
+        // A ridge of height 3 on row 4, columns 3 to 6, between start and end.
+        TestMaps heights = TestMaps.heights(10, 10);
+        for (int column = 3; column <= 6; column++) {
+            heights.set(4, column, '3');
+        }
+        String start = cell(4, 1);
+        String end = cell(4, 8);
+
+        // Straight along the ridge, 7 moves: up 3 levels (45), 3 flat moves on top (30),
+        // down 3 levels (9) and 2 flat moves (20) = 104.
+        MvcTestResult bfs = search(body(10, start, end, TestMaps.open(10, 10), heights, "bfs", false));
+        assertThat(bfs).hasStatusOk();
+        assertThat(bfs).bodyJson().extractingPath("$.stats.pathLength").isEqualTo(7);
+        assertThat(bfs).bodyJson().extractingPath("$.stats.pathCost").isEqualTo(104);
+
+        // Around the ridge through row 3 or 5, 9 flat moves = 90: two moves longer but cheaper.
+        for (String algorithm : new String[] {"dijkstra", "astar"}) {
+            for (boolean bidirectional : new boolean[] {false, true}) {
+                MvcTestResult result = search(body(10, start, end, TestMaps.open(10, 10), heights,
+                        algorithm, bidirectional));
+                assertThat(result).hasStatusOk();
+                assertThat(result).bodyJson().extractingPath("$.stats.pathLength").isEqualTo(9);
+                assertThat(result).bodyJson().extractingPath("$.stats.pathCost").isEqualTo(90);
+            }
+        }
+    }
+
+    @Test
+    void invalidHeightsAreRejected() {
+        assertBadRequest(body(10, cell(0, 0), cell(9, 9), TestMaps.open(10, 10),
+                TestMaps.heights(10, 9), "bfs", false), "The map must have 10 rows of heights.");
+    }
+
+    @Test
     void negativeCoordinateIsRejected() {
         assertBadRequest(body(10, cell(-1, 0), cell(9, 9), TestMaps.open(10, 10), "bfs"),
                 "The request is not valid JSON or has the wrong shape.");
@@ -173,6 +208,15 @@ class SearchControllerTest {
                 {"width": %d, "height": %d, "start": %s, "end": %s,
                     "cells": %s, "algorithm": "%s", "bidirectional": %b}
                 """.formatted(size, size, start, end, cells.json(), algorithm, bidirectional);
+    }
+
+    private static String body(int size, String start, String end, TestMaps cells,
+            TestMaps heights, String algorithm, boolean bidirectional) {
+        return """
+                {"width": %d, "height": %d, "start": %s, "end": %s, "cells": %s,
+                    "heights": %s, "algorithm": "%s", "bidirectional": %b}
+                """.formatted(size, size, start, end, cells.json(), heights.json(), algorithm,
+                bidirectional);
     }
 
     private static String cell(int row, int column) {

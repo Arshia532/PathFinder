@@ -24,15 +24,23 @@ const groundClass: Record<string, string> = {
     s: styles.sand,
 }
 
+const heightClass: Record<string, string> = {
+    '1': styles.height1,
+    '2': styles.height2,
+    '3': styles.height3,
+}
+
 export function Grid({ map, marks, stale, onPaintStart, onPaintMove, pathOrder, animatePath }: GridProps) {
     function kindClass(row: number, column: number) {
-        if (row === map.start.row && column === map.start.column) return styles.start
-        if (row === map.end.row && column === map.end.column) return styles.end
+        // Height shows as a ring inside the cell, so it stays visible under every colour
+        const height = heightClass[map.heights[row][column]] ?? ''
+        if (row === map.start.row && column === map.start.column) return `${styles.start} ${height}`
+        if (row === map.end.row && column === map.end.column) return `${styles.end} ${height}`
         const symbol = map.cells[row][column]
         if (symbol === WALL) return styles.wall
         const mark = marks?.get(keyOf(row, column))
         // Search marks are tinted over the ground, so terrain stays visible during playback
-        return `${groundClass[symbol] ?? ''} ${mark ? styles[mark] : ''}`
+        return `${groundClass[symbol] ?? ''} ${mark ? styles[mark] : ''} ${height}`
     }
 
     function pathStyle(row: number, column: number): CSSProperties | undefined {

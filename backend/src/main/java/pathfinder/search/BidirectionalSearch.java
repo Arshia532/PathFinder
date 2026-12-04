@@ -17,7 +17,7 @@ import pathfinder.grid.Position;
  * reached by both sides and stops once the wrapped algorithm's stopping rule
  * shows that no cheaper route is possible. Dijkstra's algorithm and A* therefore
  * still find a lowest-cost path; breadth-first search finds a path with the
- * fewest moves when every cell has the same terrain cost.
+ * fewest moves when every move has the same cost.
  *
  * <p>Instances hold no state between searches, so one instance can be reused and
  * shared between threads.

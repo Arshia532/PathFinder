@@ -22,6 +22,7 @@ class ApiJsonTest {
                 {"width": 10, "height": 10,
                     "start": {"row": 4, "column": 1}, "end": {"row": 4, "column": 8},
                     "cells": ["..........", ".....#...."],
+                    "heights": ["0000000000", "0123000000"],
                     "algorithm": "astar", "bidirectional": false}
                 """;
 
@@ -30,18 +31,21 @@ class ApiJsonTest {
         assertEquals(10, request.width());
         assertEquals(new Position(4, 1), request.start());
         assertEquals(List.of("..........", ".....#...."), request.cells());
+        assertEquals(List.of("0000000000", "0123000000"), request.heights());
         assertEquals(AlgorithmId.ASTAR, request.algorithm());
     }
 
     @Test
-    void missingCellsBecomeAnEmptyList() {
+    void missingCellsAndHeightsBecomeEmptyLists() {
         String body = """
                 {"width": 10, "height": 10,
                     "start": {"row": 0, "column": 0}, "end": {"row": 9, "column": 9},
                     "algorithm": "bfs", "bidirectional": false}
                 """;
 
-        assertEquals(List.of(), json.readValue(body, SearchRequest.class).cells());
+        SearchRequest request = json.readValue(body, SearchRequest.class);
+        assertEquals(List.of(), request.cells());
+        assertEquals(List.of(), request.heights(), "A request without heights is flat");
     }
 
     @Test
