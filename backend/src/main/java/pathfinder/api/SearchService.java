@@ -33,7 +33,8 @@ final class SearchService {
             throw new InvalidRequestException("Choose an algorithm.");
         }
         GridMap map = MapRules.check(new GridMap(
-                request.width(), request.height(), request.start(), request.end(), request.cells()));
+                request.width(), request.height(), request.start(), request.end(),
+                request.cells(), request.heights()));
         SearchAlgorithm algorithm = algorithmFor(request.algorithm());
         if (request.bidirectional() && !BidirectionalSearch.supports(algorithm)) {
             throw new InvalidRequestException(BIDIRECTIONAL_DFS_MESSAGE);

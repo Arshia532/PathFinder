@@ -7,8 +7,8 @@ import pathfinder.grid.Grid;
  * from the start, using a first-in, first-out queue. Every cell one move away is
  * expanded before any cell two moves away, and so on.
  *
- * <p>The path found has the fewest possible moves. Terrain costs do not affect
- * which path is chosen, but the result reports the terrain cost of that path.
+ * <p>The path found has the fewest possible moves. Terrain costs and heights do
+ * not affect which path is chosen, but the result reports the cost of that path.
  */
 public final class BreadthFirstSearch extends SearchAlgorithm {
     /** Creates a reusable breadth-first search. */

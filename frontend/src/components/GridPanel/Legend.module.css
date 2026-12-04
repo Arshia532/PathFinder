@@ -40,6 +40,11 @@
 /* Outlined so pavement, the plain cell colour, still shows as a key */
 .terrainKey { box-shadow: inset 0 0 0 1.5px var(--color-erase-ring); }
 
+/* Height keys use the same ring as the grid, scaled to the 12px key */
+.height1 { box-shadow: inset 0 0 0 1px var(--color-height); }
+.height2 { box-shadow: inset 0 0 0 2px var(--color-height); }
+.height3 { box-shadow: inset 0 0 0 3px var(--color-height); }
+
 .factor {
   font-family: var(--font-mono);
   font-size: 12px;

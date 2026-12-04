@@ -2,7 +2,8 @@
 
 Status: Implemented. Maps carry terrain through a single `cells` layer, costs
 come from the Pandolf terrain factors, and `POST /api/search` runs every
-algorithm on terrain-weighted grids. Height (slopes) is not implemented yet.
+algorithm on terrain-weighted grids. Height (slopes) is added in
+[0011](0011-height.md).
 
 ## Context
 

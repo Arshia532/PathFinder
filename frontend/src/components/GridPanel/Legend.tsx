@@ -1,5 +1,6 @@
 import styles from "./Legend.module.css";
 import { terrains } from "../../data/terrain";
+import { heightLevels, slopeFactor } from "../../data/height";
 
 const entries = [
   { label: "Start", colour: styles.start },
@@ -54,6 +55,26 @@ export function Legend({ bidirectional }: LegendProps) {
             <span className={styles.factor}>×{terrain.factor.toFixed(1)}</span>
           </li>
         ))}
+      </ul>
+      <ul className={styles.legend} aria-label="Height levels and the effort of one level up or down">
+        {heightLevels.filter((height) => height.level > 0).map((height) => (
+          <li key={height.level} className={styles.item}>
+            <span
+              className={`${styles.key} ${styles[`height${height.level}`]}`}
+              style={{ background: 'var(--color-cell-empty)' }}
+              aria-hidden="true"
+            />
+            {height.name}
+          </li>
+        ))}
+        <li className={styles.item}>
+          Up one level
+          <span className={styles.factor}>×{slopeFactor(1).toFixed(2)}</span>
+        </li>
+        <li className={styles.item}>
+          Down one level
+          <span className={styles.factor}>×{slopeFactor(-1).toFixed(2)}</span>
+        </li>
       </ul>
     </div>
   );
