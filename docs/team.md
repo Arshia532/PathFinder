@@ -5,7 +5,7 @@
 | Arshia Farvard | 220568044 | arshiafarvard532@gmail.com<br><br>ar532@my.yorku.ca | Arshia532 |
 | Arshia Azarbad | 222474530 | TODO | ATLASofcl |
 | Gleb Gulid | 222193965 | tvo9mamma@gmail.com<br><br>gg777@my.yorku.ca | zxcpivo |
-| Parneet Kreer | 219421734 | TODO | PXRI-hub |
+| Parneet Kreer | 219421734 | Parneetk925@gmail.com<br><br>Pxri@my.yorku.ca | PXRI-hub |
 
 ## Contributions
 
