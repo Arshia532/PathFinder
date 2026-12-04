@@ -7,7 +7,7 @@ A member who used none writes "None".
 |---|---|---|---|
 | Arshia Farvard | Claude (Anthropic) | • Reviewed the project and helped with the documentation <br>• Earlier coding help (Frontend setup and structure) | Ran `clean verify` (all backend tests), ran `npm run lint`, and tested by hand in the browser |
 | Arshia Azarbad | TODO | TODO | TODO |
-| Gleb Gulid | TODO | TODO | TODO |
+| Gleb Gulid | Codex<br>(OpenAI) | * Technical advice on designing the seeded random map and maze generation logic. <br>* Assistance with drafting and refining the Java implementation and tests. | Visually reviewed generated map previews and requested revisions when the output did not match the intended maze behaviour. Ran clean verify to check backend tests and JavaDocs, including tests for seed reproducibility and maze connectivity. |
 | Parneet Kreer | TODO | TODO | TODO |
 
 `AGENTS.md`, which `CLAUDE.md` includes, holds instructions for AI coding
