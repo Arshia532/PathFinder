@@ -3,7 +3,7 @@
 | Name | Student number |  email | GitHub |
 |---|---|---|---|
 | Arshia Farvard | 220568044 | arshiafarvard532@gmail.com<br><br>ar532@my.yorku.ca | Arshia532 |
-| Arshia Azarbad | 222474530 | TODO | ATLASofcl |
+| Arshia Azarbad | 222474530 | arshia.azarbad@gmail.com<br><br>arshiaaz@my.yorku.ca | ATLASofcl |
 | Gleb Gulid | 222193965 | tvo9mamma@gmail.com<br><br>gg777@my.yorku.ca | zxcpivo |
 | Parneet Kreer | 219421734 | Parneetk925@gmail.com<br><br>Pxri@my.yorku.ca | PXRI-hub |
 
