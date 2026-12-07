@@ -7,6 +7,15 @@
 | Gleb Gulid | 222193965 | tvo9mamma@gmail.com<br><br>gg777@my.yorku.ca | zxcpivo |
 | Parneet Kreer | 219421734 | Parneetk925@gmail.com<br><br>Pxri@my.yorku.ca | PXRI-hub |
 
+## Responsibilities
+
+| Name | Responsibilities |
+|---|---|
+| Arshia Farvard | Frontend, API integration, saving and loading maps, and bidirectional search |
+| Arshia Azarbad | Backend structure, all search algorithms, and terrain costs |
+| Gleb Gulid | Seeded random map generation and random maze generation |
+| Parneet Kreer | Terrain height, automated GitHub tests, and the sample maps |
+
 ## Contributions
 
 Add each pull request when it is merged, with the member who reviewed it.
