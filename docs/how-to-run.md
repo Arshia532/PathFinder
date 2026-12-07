@@ -131,7 +131,8 @@ npm run dev:mock
 ```
 
 The console then says `PathFinder API: mock`. Search uses a built-in BFS
-for every algorithm; Generate Random and Generate Maze need the backend.
+for every algorithm, and Save and Load work without the backend's map checks.
+Generate Random and Generate Maze need the backend.
 
 ## Running the tests
 

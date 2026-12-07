@@ -10,22 +10,11 @@ this app draws the grid and replays those steps.
 - CSS Modules with design tokens (CSS custom properties)
 - ESLint for linting
 
-## Prerequisites
+## Running
 
-- Node.js 24 LTS (minimum 22.12) — see `.nvmrc`
-- npm (bundled with Node)
-
-## Getting started
-
-From the repository root:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Then open http://localhost:5173.
+See [How to run](../docs/how-to-run.md) for setup, `npm run dev`, and mock mode
+(`npm run dev:mock`). Vite forwards `/api` requests to the backend on
+`localhost:8080`.
 
 ## Scripts
 
@@ -104,25 +93,6 @@ cells, and a higher cell shows a thicker ring. `src/data/height.ts` mirrors
 so uphill costs more and gentle downhill costs less (see
 `docs/Architecture Decision Record/0011-height.md`). Maps saved before height
 was added load as flat.
-
-## Running against the backend
-
-`npm run dev` uses the Spring Boot backend: start it first on port 8080 (see
-`docs/how-to-run.md`). Vite forwards `/api` requests to `localhost:8080`.
-To work without the backend, run `npm run dev:mock` instead. The mock runs BFS
-for every algorithm (adding up terrain and slope costs along the path); Save and Load
-work without checks; random maps and mazes need the backend.
-
-## Status
-
-- [x] Static layout matching the design
-- [x] State, event handlers and TypeScript domain types
-- [x] Search playback and path animation
-- [x] Connected to Spring Boot: search, random maps and mazes
-- [x] Save and load through Spring Boot
-- [x] BFS, DFS, A*, Dijkstra and bidirectional search
-- [x] Terrain painting with Pandolf costs and effort in pavement steps
-- [x] Height painting with Minetti slope costs
 
 ## Toolchain notes
 
