@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://pathfinder-api-264638491943.northamerica-northeast2.run.app/api/:path*"
+    }
+  ]
+}
