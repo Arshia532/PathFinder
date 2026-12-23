@@ -6,6 +6,9 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
 [![Backend CI](https://github.com/Arshia532/PathFinder/actions/workflows/backend.yml/badge.svg)](https://github.com/Arshia532/PathFinder/actions/workflows/backend.yml)
 
+**Live demo:** [pathfinder-viz.vercel.app](https://pathfinder-viz.vercel.app)  
+Frontend on Vercel, backend on Google Cloud Run. The first search can take up to 20 seconds while the server wakes up.
+
 <p align="center">
   <img src="docs/media/hero.gif" width="900" alt="A* search solving a PathFinder map">
 </p>
