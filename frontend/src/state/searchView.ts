@@ -79,6 +79,9 @@ export function buildFrame(request: SearchRequest, response: SearchResponse, ste
 }
 
 export function resultMessage(search: SearchState): ResultMessage {
+    if (search.pending && search.resultRequest === null) {
+        return { tone: 'info', text: 'Waking up the server… the first search can take up to 20 seconds.' }
+    }
     if (search.pending) return { tone: 'info', text: 'Searching…' }
     if (search.error) return { tone: 'error', text: search.error }
     if (!search.result) return { tone: 'info', text: 'Searching…' }
